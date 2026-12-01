@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
         LinearLayout header=vertical(); header.setPadding(dp(18),dp(18),dp(18),dp(18));
         header.setBackground(fundo(VINHO,22,0,0));
         LinearLayout topo=new LinearLayout(this); topo.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.qid_icon); logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.qid_user_logo); logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         topo.addView(logo,new LinearLayout.LayoutParams(dp(76),dp(76)));
         LinearLayout titulos=vertical(); titulos.setPadding(dp(14),0,0,0);
         TextView titulo=texto("QID diário",25,Color.WHITE); titulo.setTypeface(Typeface.DEFAULT,Typeface.BOLD); titulos.addView(titulo);
@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
             linha.addView(campo,new LinearLayout.LayoutParams(dp(142),dp(44))); campos[i]=campo;
             lista.addView(linha);
             if(i<setores.length-1){View div=new View(this);div.setBackgroundColor(Color.rgb(241,236,228));lista.addView(div,new LinearLayout.LayoutParams(-1,dp(1)));}
-            campo.addTextChangedListener(watcher(()->{if(!restaurando){salvarDia();atualizar();}}));
+            campo.addTextChangedListener(watcherMonetario(campo,()->{if(!restaurando){salvarDia();atualizar();}}));
         }
         root.addView(lista);
 
@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
         resumo.addView(informado,new LinearLayout.LayoutParams(-1,dp(50)));
         diferencaView=texto("Diferença: —",14,TEXTO); diferencaView.setPadding(0,dp(12),0,dp(4)); resumo.addView(diferencaView);
         statusView=texto("Informe o total para concluir a conferência.",13,Color.rgb(120,105,91)); resumo.addView(statusView);
-        informado.addTextChangedListener(watcher(()->{if(!restaurando){salvarDia();atualizar();}}));
+        informado.addTextChangedListener(watcherMonetario(informado,()->{if(!restaurando){salvarDia();atualizar();}}));
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.setMargins(0,dp(16),0,0);root.addView(resumo,rp);
 
         Button copiar=botao("Copiar mensagem para WhatsApp",VINHO,Color.WHITE); copiar.setOnClickListener(v->copiarMensagem());
@@ -113,6 +113,36 @@ public class MainActivity extends Activity {
     }
     private Button botao(String s,int bg,int fg){Button b=new Button(this);b.setText(s);b.setTextColor(fg);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(null,Typeface.BOLD);b.setBackground(fundo(bg,14, bg==Color.TRANSPARENT?1:0,Color.rgb(220,207,186)));return b;}
     private TextWatcher watcher(Runnable r){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){r.run();}public void afterTextChanged(Editable e){}};}
+    private TextWatcher watcherMonetario(EditText campo, Runnable aoAlterar) {
+        return new TextWatcher() {
+            private boolean formatando = false;
+            public void beforeTextChanged(CharSequence s,int st,int count,int after) {}
+            public void onTextChanged(CharSequence s,int start,int before,int count) {}
+            public void afterTextChanged(Editable e) {
+                if (formatando) return;
+                String digitos = e.toString().replaceAll("[^0-9]", "");
+                if (digitos.isEmpty()) {
+                    aoAlterar.run();
+                    return;
+                }
+                try {
+                    long cent = Long.parseLong(digitos);
+                    NumberFormat nf = NumberFormat.getNumberInstance(pt);
+                    nf.setMinimumFractionDigits(2);
+                    nf.setMaximumFractionDigits(2);
+                    nf.setGroupingUsed(true);
+                    String formatado = nf.format(cent / 100.0);
+                    if (!formatado.equals(e.toString())) {
+                        formatando = true;
+                        campo.setText(formatado);
+                        campo.setSelection(formatado.length());
+                        formatando = false;
+                    }
+                } catch (NumberFormatException ignored) {}
+                aoAlterar.run();
+            }
+        };
+    }
     private String hoje(){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
     private String dataBr(){return new SimpleDateFormat("dd/MM/yy",pt).format(new Date());}
     private long centavos(EditText e){
