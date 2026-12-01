@@ -137,59 +137,72 @@ public class MainActivity extends Activity {
         Iterator<String> it=history.keys();
         while(it.hasNext()){String k=it.next();if(k.startsWith(reportMonth))keys.add(k);}
         Collections.sort(keys);
-
-        long monthTotal=0, informedTotal=0;
+        long monthTotal=0,informedTotal=0;
         long[] sectorTotals=new long[15];
-        int correct=0, divergences=0, pending=0;
+        int correct=0,divergences=0,pending=0;
         for(String k:keys){
-            JSONObject o=history.optJSONObject(k);long[] a=sectorValues(o);long t=total(a),inf=value(o,"informed");
+            JSONObject o=history.optJSONObject(k);long[] vals=sectorValues(o);long t=total(vals),inf=value(o,"informed");
             monthTotal+=t;informedTotal+=inf;
-            for(int i=0;i<15;i++)sectorTotals[i]+=a[i];
+            for(int i=0;i<15;i++)sectorTotals[i]+=vals[i];
             if(inf<=0)pending++;else if(inf==t)correct++;else divergences++;
         }
-        long difference=informedTotal-monthTotal;
+        String previousMonth=reportMonth;
+        try{Calendar pc=Calendar.getInstance();pc.setTime(new SimpleDateFormat("yyyy-MM",Locale.US).parse(reportMonth));pc.add(Calendar.MONTH,-1);previousMonth=new SimpleDateFormat("yyyy-MM",Locale.US).format(pc.getTime());}catch(Exception ignored){}
+        long previousTotal=0;Iterator<String> pit=history.keys();while(pit.hasNext()){String k=pit.next();if(k.startsWith(previousMonth))previousTotal+=value(history.optJSONObject(k),"total");}
+        String mood=previousTotal==0?"😐":(monthTotal<=previousTotal*0.90?"🙂":(monthTotal>=previousTotal*1.10?"😟":"😐"));
+        String moodText=previousTotal==0?"SEM COMPARATIVO":(mood.equals("🙂")?"QID REDUZIU":(mood.equals("😟")?"QID AUMENTOU":"QID ESTÁVEL"));
+        long diff=informedTotal-monthTotal;
         Integer[] order=new Integer[15];for(int i=0;i<15;i++)order[i]=i;
-        Arrays.sort(order,(a,b)->Long.compare(sectorTotals[b],sectorTotals[a]));
+        Arrays.sort(order,(x,y)->Long.compare(sectorTotals[y],sectorTotals[x]));
 
         ZipOutputStream z=new ZipOutputStream(output);
-        put(z,"[Content_Types].xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/><Override PartName=\"/xl/drawings/drawing1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawing+xml\"/><Override PartName=\"/xl/charts/chart1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/></Types>");
+        put(z,"[Content_Types].xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/><Override PartName=\"/xl/drawings/drawing1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawing+xml\"/><Override PartName=\"/xl/charts/chart1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/><Override PartName=\"/xl/charts/chart2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/><Override PartName=\"/xl/charts/chart3.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/></Types>");
         put(z,"_rels/.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
         put(z,"xl/workbook.xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><bookViews><workbookView/></bookViews><sheets><sheet name=\"Dashboard QID\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Detalhamento\" sheetId=\"2\" r:id=\"rId2\"/></sheets><calcPr calcId=\"191029\" fullCalcOnLoad=\"1\"/></workbook>");
         put(z,"xl/_rels/workbook.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet2.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>");
         put(z,"xl/styles.xml",stylesXml());
 
-        StringBuilder s=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheetViews><sheetView showGridLines=\"0\" workbookViewId=\"0\"><pane ySplit=\"8\" topLeftCell=\"A9\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"22\"/><cols>");
-        int[] widths={23,18,16,17,3,18,18,18,18,18,18,18};
+        StringBuilder s=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheetViews><sheetView showGridLines=\"0\" workbookViewId=\"0\"><pane ySplit=\"3\" topLeftCell=\"A4\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"23\"/><cols>");
+        int[] widths={22,18,16,16,16,16,16,16,16,16,16,16,16,16,16};
         for(int i=0;i<widths.length;i++)s.append("<col min=\"").append(i+1).append("\" max=\"").append(i+1).append("\" width=\"").append(widths[i]).append("\" customWidth=\"1\"/>");
         s.append("</cols><sheetData>");
-        summaryRow(s,1,new String[]{"FLUXO DIÁRIO • QID DA LOJA B006","","","","","","","","","","",""},new int[]{1,1,1,1,1,1,1,1,1,1,1,1});
-        summaryRow(s,2,new String[]{"QUEBRA IDENTIFICADA  |  "+monthName()+"  |  Gerado em "+new SimpleDateFormat("dd/MM/yyyy HH:mm",pt).format(new Date()),"","","","","","","","","","",""},new int[]{2,2,2,2,2,2,2,2,2,2,2,2});
-        summaryRow(s,4,new String[]{"QID TOTAL DO MÊS","","TOTAL INFORMADO","","DIFERENÇA","","CONFERÊNCIAS","","","","",""},new int[]{3,3,3,3,3,3,3,3,3,3,3,3});
-        summaryRow(s,5,new String[]{Long.toString(monthTotal),"",Long.toString(informedTotal),"",Long.toString(Math.abs(difference)),"",keys.size()+" dias registrados","","","","",""},new int[]{7,7,8,8,difference==0?8:9,difference==0?8:9,7,7,7,7,7,7});
-        summaryRow(s,6,new String[]{"VALOR ACUMULADO","","SOMA DOS TOTAIS INFORMADOS","",""+(difference==0?"SEM DIFERENÇA":(difference>0?"INFORMADO A MAIS":"INFORMADO A MENOS")),"",correct+" corretas  •  "+divergences+" divergentes  •  "+pending+" pendentes","","","","",""},new int[]{2,2,2,2,2,2,2,2,2,2,2,2});
-        summaryRow(s,8,new String[]{"DESEMPENHO POR SETOR","","","","PARTICIPAÇÃO DA QID POR SETOR","","","","","","",""},new int[]{3,3,3,3,3,3,3,3,3,3,3,3});
-        summaryRow(s,9,new String[]{"Setor","Valor (R$)","Participação","Posição","","","","","","","",""},new int[]{4,4,4,4,4,4,4,4,4,4,4,4});
-        int row=10;
+        summaryRow(s,1,new String[]{"QID DIÁRIO  •  PAINEL DE CONTROLE  •  LOJA B006","","","","","","","","","","","","","",""},new int[]{1,1,1,1,1,1,1,1,1,1,1,1,1,1,1});
+        summaryRow(s,2,new String[]{"PERÍODO: "+monthName().toUpperCase(pt)+"     |     QUEBRA IDENTIFICADA     |     ATUALIZADO EM "+new SimpleDateFormat("dd/MM/yyyy HH:mm",pt).format(new Date()),"","","","","","","","","","","","",""},new int[]{2,2,2,2,2,2,2,2,2,2,2,2,2,2,2});
+        summaryRow(s,4,new String[]{"QID TOTAL","","MÉDIA POR DIA","","TOTAL INFORMADO","","DIFERENÇA","","DIAS REGISTRADOS","","SITUAÇÃO","","","",""},new int[]{3,3,3,3,3,3,3,3,3,3,3,3,3,3,3});
+        long average=keys.isEmpty()?0:monthTotal/keys.size();
+        summaryRow(s,5,new String[]{Long.toString(monthTotal),"",Long.toString(average),"",Long.toString(informedTotal),"",Long.toString(Math.abs(diff)),"",Integer.toString(keys.size()),"",mood+"  "+moodText,"","","",""},new int[]{7,7,7,7,8,8,diff==0?8:9,diff==0?8:9,7,7,3,3,3,3,3});
+        summaryRow(s,7,new String[]{"QID POR SETOR","","","","","","","","EVOLUÇÃO DIÁRIA DA QID","","","","","",""},new int[]{3,3,3,3,3,3,3,3,3,3,3,3,3,3,3});
+        summaryRow(s,8,new String[]{"Setor","Valor acumulado","Participação","Ranking","","","","","Data","QID total","Informado","Status","","",""},new int[]{4,4,4,4,0,0,0,0,4,4,4,4,0,0,0});
+        int row=9;
         for(int pos=0;pos<15;pos++){
             int ix=order[pos];double share=monthTotal==0?0:(double)sectorTotals[ix]/(double)monthTotal;
-            summaryRow(s,row++,new String[]{sectors[ix],Long.toString(sectorTotals[ix]),Double.toString(share),Integer.toString(pos+1),"","","","","","","",""},new int[]{5,6,10,5,0,0,0,0,0,0,0,0});
+            summaryRow(s,row,new String[]{sectors[ix],Long.toString(sectorTotals[ix]),Double.toString(share),Integer.toString(pos+1),"","","","","","","","","","",""},new int[]{5,6,10,5,0,0,0,0,0,0,0,0,0,0,0});
+            row++;
         }
-        summaryRow(s,25,new String[]{"TOTAL GERAL",Long.toString(monthTotal),"1","","","","","","","","",""},new int[]{7,7,10,0,0,0,0,0,0,0,0,0});
-        summaryRow(s,27,new String[]{"ACOMPANHAMENTO DIÁRIO","","","","","","","","","","",""},new int[]{3,3,3,3,3,3,3,3,3,3,3,3});
-        summaryRow(s,28,new String[]{"Data","QID total","Total informado","Diferença","Conferência","","","","","","",""},new int[]{4,4,4,4,4,4,4,4,4,4,4,4});
-        row=29;
+        summaryRow(s,24,new String[]{"TOTAL GERAL",Long.toString(monthTotal),"1","","","","","","","","","","","",""},new int[]{7,7,10,0,0,0,0,0,0,0,0,0,0,0,0});
+        row=9;
         for(String k:keys){
-            JSONObject o=history.optJSONObject(k);long t=value(o,"total"),inf=value(o,"informed"),diff=inf-t;
-            String status=inf<=0?"PENDENTE":(diff==0?"CORRETO":"DIVERGÊNCIA");
-            summaryRow(s,row++,new String[]{dateBR(k),Long.toString(t),Long.toString(inf),Long.toString(Math.abs(diff)),status,"","","","","","",""},new int[]{5,6,6,6,inf<=0?12:(diff==0?11:12),0,0,0,0,0,0,0});
+            JSONObject o=history.optJSONObject(k);long t=value(o,"total"),inf=value(o,"informed");
+            String status=inf<=0?"PENDENTE":(t==inf?"CORRETO":"DIVERGÊNCIA");
+            summaryRow(s,row,new String[]{"","","","","","","","",dateBR(k),Long.toString(t),Long.toString(inf),status,"","",""},new int[]{0,0,0,0,0,0,0,0,5,6,6,inf>0&&t==inf?11:12,0,0,0});
+            row++;
         }
-        s.append("</sheetData><autoFilter ref=\"A9:D25\"/><mergeCells count=\"17\"><mergeCell ref=\"A1:L1\"/><mergeCell ref=\"A2:L2\"/><mergeCell ref=\"A4:B4\"/><mergeCell ref=\"C4:D4\"/><mergeCell ref=\"E4:F4\"/><mergeCell ref=\"G4:L4\"/><mergeCell ref=\"A5:B5\"/><mergeCell ref=\"C5:D5\"/><mergeCell ref=\"E5:F5\"/><mergeCell ref=\"G5:L5\"/><mergeCell ref=\"A6:B6\"/><mergeCell ref=\"C6:D6\"/><mergeCell ref=\"E6:F6\"/><mergeCell ref=\"G6:L6\"/><mergeCell ref=\"A8:D8\"/><mergeCell ref=\"E8:L8\"/><mergeCell ref=\"A27:L27\"/></mergeCells><pageMargins left=\"0.25\" right=\"0.25\" top=\"0.4\" bottom=\"0.4\" header=\"0.2\" footer=\"0.2\"/><drawing r:id=\"rId1\"/></worksheet>");
+        s.append("</sheetData><mergeCells count=\"12\"><mergeCell ref=\"A1:O1\"/><mergeCell ref=\"A2:O2\"/><mergeCell ref=\"A4:B4\"/><mergeCell ref=\"C4:D4\"/><mergeCell ref=\"E4:F4\"/><mergeCell ref=\"G4:H4\"/><mergeCell ref=\"I4:J4\"/><mergeCell ref=\"K4:O4\"/><mergeCell ref=\"A7:D7\"/><mergeCell ref=\"I7:O7\"/><mergeCell ref=\"K5:O5\"/><mergeCell ref=\"K5:O5\"/></mergeCells><pageMargins left=\"0.25\" right=\"0.25\" top=\"0.4\" bottom=\"0.4\" header=\"0.2\" footer=\"0.2\"/><drawing r:id=\"rId1\"/></worksheet>");
         put(z,"xl/worksheets/sheet1.xml",s.toString());
         put(z,"xl/worksheets/_rels/sheet1.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing\" Target=\"../drawings/drawing1.xml\"/></Relationships>");
-        put(z,"xl/drawings/drawing1.xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><wsDr xmlns=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\"><oneCellAnchor><from><col>4</col><colOff>0</colOff><row>8</row><rowOff>0</rowOff></from><ext cx=\"6100000\" cy=\"4800000\"/><graphicFrame><nvGraphicFramePr><cNvPr id=\"1\" name=\"Gráfico QID por setor\"/><cNvGraphicFramePr/></nvGraphicFramePr><xfrm/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:id=\"rId1\"/></a:graphicData></a:graphic></graphicFrame><clientData/></oneCellAnchor></wsDr>");
-        put(z,"xl/drawings/_rels/drawing1.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" Target=\"../charts/chart1.xml\"/></Relationships>");
-        StringBuilder chart=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart><c:plotArea><c:doughnutChart><c:varyColors val=\"1\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:tx><c:strRef><c:f>'Dashboard QID'!$B$9</c:f></c:strRef></c:tx><c:spPr><a:ln xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:prstDash val=\"solid\"/></a:ln></c:spPr><c:cat><c:strRef><c:f>'Dashboard QID'!$A$10:$A$24</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>'Dashboard QID'!$B$10:$B$24</c:f></c:numRef></c:val></c:ser><c:firstSliceAng val=\"270\"/><c:holeSize val=\"58\"/></c:doughnutChart></c:plotArea><c:legend><c:legendPos val=\"r\"/></c:legend><c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"gap\"/></c:chart></c:chartSpace>");
-        put(z,"xl/charts/chart1.xml",chart.toString());
+        put(z,"xl/drawings/drawing1.xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><xdr:wsDr xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"+
+        anchorChart(8,3,15,23,1,"Evolução diária da QID")+
+        anchorChart(8,24,15,43,2,"Quebra por setor")+
+        anchorChart(8,44,15,62,3,"QID x Total informado")+"</xdr:wsDr>");
+        put(z,"xl/drawings/_rels/drawing1.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" Target=\"../charts/chart1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" Target=\"../charts/chart2.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" Target=\"../charts/chart3.xml\"/></Relationships>");
+        String commonStart="<?xml version=\"1.0\" encoding=\"UTF-8\"?><c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><c:chart><c:plotArea><c:layout/>";
+        String commonEnd="</c:plotArea><c:legend><c:legendPos val=\"b\"/></c:legend><c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"zero\"/></c:chart></c:chartSpace>";
+        String lineChart=commonStart+"<c:lineChart><c:grouping val=\"standard\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:tx><c:v>QID total</c:v></c:tx><c:marker><c:symbol val=\"circle\"/><c:size val=\"5\"/></c:marker><c:cat><c:strRef><c:f>'Dashboard QID'!$I$9:$I$39</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>'Dashboard QID'!$J$9:$J$39</c:f></c:numRef></c:val></c:ser><c:axId val=\"100\"/><c:axId val=\"200\"/></c:lineChart><c:catAx><c:axId val=\"100\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"b\"/><c:crossAx val=\"200\"/><c:tickLblPos val=\"nextTo\"/></c:catAx><c:valAx><c:axId val=\"200\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"l\"/><c:crossAx val=\"100\"/><c:crosses val=\"autoZero\"/></c:valAx>"+commonEnd;
+        put(z,"xl/charts/chart1.xml",lineChart);
+        String barChart=commonStart+"<c:barChart><c:barDir val=\"bar\"/><c:grouping val=\"clustered\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:tx><c:v>Valor por setor</c:v></c:tx><c:cat><c:strRef><c:f>'Dashboard QID'!$A$9:$A$23</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>'Dashboard QID'!$B$9:$B$23</c:f></c:numRef></c:val></c:ser><c:axId val=\"300\"/><c:axId val=\"400\"/></c:barChart><c:catAx><c:axId val=\"300\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"l\"/><c:crossAx val=\"400\"/></c:catAx><c:valAx><c:axId val=\"400\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"b\"/><c:crossAx val=\"300\"/><c:crosses val=\"autoZero\"/></c:valAx>"+commonEnd;
+        put(z,"xl/charts/chart2.xml",barChart);
+        String dailyChart=commonStart+"<c:barChart><c:barDir val=\"col\"/><c:grouping val=\"clustered\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:tx><c:v>QID</c:v></c:tx><c:cat><c:strRef><c:f>'Dashboard QID'!$I$9:$I$39</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>'Dashboard QID'!$J$9:$J$39</c:f></c:numRef></c:val></c:ser><c:ser><c:idx val=\"1\"/><c:order val=\"1\"/><c:tx><c:v>Informado</c:v></c:tx><c:cat><c:strRef><c:f>'Dashboard QID'!$I$9:$I$39</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>'Dashboard QID'!$K$9:$K$39</c:f></c:numRef></c:val></c:ser><c:axId val=\"500\"/><c:axId val=\"600\"/></c:barChart><c:catAx><c:axId val=\"500\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"b\"/><c:crossAx val=\"600\"/></c:catAx><c:valAx><c:axId val=\"600\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"l\"/><c:crossAx val=\"500\"/></c:valAx>"+commonEnd;
+        put(z,"xl/charts/chart3.xml",dailyChart);
 
         StringBuilder detail=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView showGridLines=\"0\" workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"20\"/><cols>");
         for(int i=1;i<=21;i++){int width=(i==1?14:(i==2?10:(i>=18?18:16)));detail.append("<col min=\"").append(i).append("\" max=\"").append(i).append("\" width=\"").append(width).append("\" customWidth=\"1\"/>");}
@@ -198,16 +211,18 @@ public class MainActivity extends Activity {
         int[] headerStyles=new int[21];Arrays.fill(headerStyles,4);summaryRow(detail,1,headers,headerStyles);
         int dr=2;
         for(String k:keys){
-            JSONObject o=history.optJSONObject(k);long[] a=sectorValues(o);long t=total(a),inf=value(o,"informed"),diff=inf-t;
-            String[] cells=new String[21];cells[0]=dateBR(k);cells[1]="B006";
-            for(int i=0;i<15;i++)cells[i+2]=Long.toString(a[i]);
-            cells[17]=Long.toString(t);cells[18]=Long.toString(inf);cells[19]=Long.toString(Math.abs(diff));cells[20]=inf<=0?"PENDENTE":(diff==0?"CORRETO":"DIVERGÊNCIA");
-            int[] styles=new int[21];styles[0]=5;styles[1]=5;for(int i=2;i<20;i++)styles[i]=6;styles[20]=inf<=0||diff!=0?12:11;
+            JSONObject o=history.optJSONObject(k);long[] vals=sectorValues(o);long t=total(vals),inf=value(o,"informed"),df=inf-t;
+            String[] cells=new String[21];cells[0]=dateBR(k);cells[1]="B006";for(int i=0;i<15;i++)cells[i+2]=Long.toString(vals[i]);
+            cells[17]=Long.toString(t);cells[18]=Long.toString(inf);cells[19]=Long.toString(Math.abs(df));cells[20]=inf<=0?"PENDENTE":(df==0?"CORRETO":"DIVERGÊNCIA");
+            int[] styles=new int[21];styles[0]=5;styles[1]=5;for(int i=2;i<20;i++)styles[i]=6;styles[20]=inf>0&&df==0?11:12;
             summaryRow(detail,dr++,cells,styles);
         }
         detail.append("</sheetData><autoFilter ref=\"A1:U").append(Math.max(1,dr-1)).append("\"/><pageMargins left=\"0.25\" right=\"0.25\" top=\"0.5\" bottom=\"0.5\" header=\"0.2\" footer=\"0.2\"/></worksheet>");
         put(z,"xl/worksheets/sheet2.xml",detail.toString());
         z.finish();
+    }
+    private String anchorChart(int fromCol,int fromRow,int toCol,int toRow,int rel,String name){
+        return "<xdr:twoCellAnchor><xdr:from><xdr:col>"+fromCol+"</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>"+fromRow+"</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>"+toCol+"</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>"+toRow+"</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=\"\"><xdr:nvGraphicFramePr><xdr:cNvPr id=\""+(rel+1)+"\" name=\""+name+"\"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></xdr:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart r:id=\"rId"+rel+"\"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>";
     }
     private String stylesXml(){
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"+
