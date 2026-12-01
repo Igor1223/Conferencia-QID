@@ -181,7 +181,7 @@ public class MainActivity extends Activity {
             int st=inf<=0?9:(diff==0?8:9);
             summaryRow(summary,row++,new String[]{dateBR(k),Long.toString(t),Long.toString(inf),Long.toString(Math.abs(diff)),status},new int[]{5,6,6,6,st});
         }
-        summary.append("</sheetData><mergeCells count=\"1\"><mergeCell ref=\"A1:E1\"/></mergeCells><autoFilter ref=\"A8:C24\"/><pageMargins left=\"0.3\" right=\"0.3\" top=\"0.5\" bottom=\"0.5\" header=\"0.2\" footer=\"0.2\"/></worksheet>");
+        summary.append("</sheetData><autoFilter ref=\"A8:C24\"/><mergeCells count=\"1\"><mergeCell ref=\"A1:E1\"/></mergeCells><pageMargins left=\"0.3\" right=\"0.3\" top=\"0.5\" bottom=\"0.5\" header=\"0.2\" footer=\"0.2\"/></worksheet>");
         put(z,"xl/worksheets/sheet1.xml",summary.toString());
 
         StringBuilder detail=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"20\"/><cols>");
