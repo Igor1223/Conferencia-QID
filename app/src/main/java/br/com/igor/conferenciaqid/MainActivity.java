@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     private final Locale pt = new Locale("pt","BR");
     private final NumberFormat moeda = NumberFormat.getCurrencyInstance(new Locale("pt","BR"));
     private android.content.SharedPreferences prefs;
-    private boolean restaurando = false;
+    private boolean restaurando = false;\n    private boolean formatando = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         topo.addView(logo,new LinearLayout.LayoutParams(dp(76),dp(76)));
         LinearLayout titulos=vertical(); titulos.setPadding(dp(14),0,0,0);
         TextView titulo=texto("QID diário",25,Color.WHITE); titulo.setTypeface(Typeface.DEFAULT,Typeface.BOLD); titulos.addView(titulo);
-        TextView loja=texto("CONFERÊNCIA DA LOJA B006",11,Color.rgb(245,220,174)); loja.setTypeface(Typeface.DEFAULT,Typeface.BOLD); loja.setPadding(0,dp(5),0,0); titulos.addView(loja);
+        TextView loja=texto("Filipe Matos  •  LOJA B006",11,Color.rgb(245,220,174)); loja.setTypeface(Typeface.DEFAULT,Typeface.BOLD); loja.setPadding(0,dp(5),0,0); titulos.addView(loja);
         topo.addView(titulos,new LinearLayout.LayoutParams(0,-2,1)); header.addView(topo);
         dataView=texto("",13,Color.rgb(255,239,215)); dataView.setPadding(0,dp(14),0,0); header.addView(dataView);
         root.addView(header);
@@ -113,6 +113,33 @@ public class MainActivity extends Activity {
     }
     private Button botao(String s,int bg,int fg){Button b=new Button(this);b.setText(s);b.setTextColor(fg);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(null,Typeface.BOLD);b.setBackground(fundo(bg,14, bg==Color.TRANSPARENT?1:0,Color.rgb(220,207,186)));return b;}
     private TextWatcher watcher(Runnable r){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){r.run();}public void afterTextChanged(Editable e){}};}
+    // Máscara monetária: ao digitar números, aplica separador de milhar e duas casas decimais.
+    // Ex.: 10000 -> 100,00; 100000 -> 1.000,00; 1000000 -> 10.000,00.
+    private TextWatcher moneyWatcher(Runnable r) {
+        return new TextWatcher() {
+            public void beforeTextChanged(CharSequence s,int st,int c,int a) {}
+            public void onTextChanged(CharSequence s,int st,int before,int count) {
+                if (formatando) return;
+                String digits = s.toString().replaceAll("[^0-9]", "");
+                if (digits.isEmpty()) { r.run(); return; }
+                try {
+                    long cents = Long.parseLong(digits);
+                    String formatted = moeda.format(cents / 100.0);
+                    if (!formatted.equals(s.toString())) {
+                        formatando = true;
+                        EditText edit = (EditText) getCurrentFocus();
+                        if (edit != null) {
+                            edit.setText(formatted);
+                            edit.setSelection(formatted.length());
+                        }
+                        formatando = false;
+                    }
+                } catch (Exception ignored) { formatando = false; }
+                r.run();
+            }
+            public void afterTextChanged(Editable e) {}
+        };
+    }
     private void aplicarMascaraMoeda(EditText campo) {
         final boolean[] formatando = {false};
         campo.addTextChangedListener(new TextWatcher() {
