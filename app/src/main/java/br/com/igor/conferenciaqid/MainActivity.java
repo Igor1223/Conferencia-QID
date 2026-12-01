@@ -192,6 +192,9 @@ public class MainActivity extends Activity {
     private String[] blankXlsxRow(){String[] a=new String[22];Arrays.fill(a,"");return a;}
     private int[] blankXlsxStyles(){return new int[22];}
     private void xcell(String[] values,int[] styles,int col,String value,int style){values[col]=value;styles[col]=style;}
+    private String anchorChart(int fromCol,int fromRow,int toCol,int toRow,int rel,String name){
+        return "<xdr:twoCellAnchor><xdr:from><xdr:col>"+fromCol+"</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>"+fromRow+"</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>"+toCol+"</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>"+toRow+"</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=\"\"><xdr:nvGraphicFramePr><xdr:cNvPr id=\""+(rel+1)+"\" name=\""+xml(name)+"\"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></xdr:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart r:id=\"rId"+rel+"\"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>";
+    }
     private String stylesXml(){
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"+
         "<numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"&quot;R$&quot; #,##0.00\"/><numFmt numFmtId=\"165\" formatCode=\"0.0%\"/></numFmts>"+
