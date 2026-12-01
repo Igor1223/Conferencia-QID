@@ -1,198 +1,143 @@
 package br.com.igor.conferenciaqid;
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
-import android.graphics.Color;
-import android.graphics.Typeface;
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
-import android.view.Gravity;
-import android.view.View;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import org.json.JSONObject;
-import java.text.NumberFormat;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
+import android.text.*;
+import android.view.*;
+import android.widget.*;
+import org.json.*;
+import java.io.*;
 import java.math.BigDecimal;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
+import java.text.*;
+import java.util.*;
+import java.util.zip.*;
 
 public class MainActivity extends Activity {
-    private static final int VINHO = Color.rgb(105, 8, 31);
-    private static final int VINHO_ESCURO = Color.rgb(72, 5, 22);
-    private static final int DOURADO = Color.rgb(211, 164, 77);
-    private static final int CREME = Color.rgb(250, 246, 237);
-    private static final int TEXTO = Color.rgb(52, 43, 42);
-    private final String[] setores = {"Mercearia","Bebidas","Hipel","Bazar","Carnes","Horti Fruti","Padaria","Congelados","Iogurte","Pescados","Aves","Outro Perecí","Lanchonete","Insumo","Furto"};
-    private final EditText[] campos = new EditText[15];
-    private EditText informado;
-    private TextView totalView, diferencaView, statusView, dataView;
-    private final Locale pt = new Locale("pt","BR");
-    private final NumberFormat moeda = NumberFormat.getCurrencyInstance(new Locale("pt","BR"));
-    private android.content.SharedPreferences prefs;
-    private boolean restaurando = false;
+    private static final int WINE=Color.rgb(105,8,31), WINE_DARK=Color.rgb(72,5,22), GOLD=Color.rgb(211,164,77), CREAM=Color.rgb(250,246,237), INK=Color.rgb(52,43,42);
+    private final String[] sectors={"Mercearia","Bebidas","Hipel","Bazar","Carnes","Horti Fruti","Padaria","Congelados","Iogurte","Pescados","Aves","Outro Perecí","Lanchonete","Insumo","Furto"};
+    private final EditText[] fields=new EditText[15];
+    private EditText informed;
+    private TextView totalView,diffView,statusView,dateView;
+    private LinearLayout content,nav;
+    private SharedPreferences prefs;
+    private final Locale pt=new Locale("pt","BR");
+    private final NumberFormat money=NumberFormat.getCurrencyInstance(pt);
+    private String selectedDate;
+    private boolean restoring=false, formatting=false;
+    private int currentTab=0;
+    private static final int REQ_EXPORT=501, REQ_IMPORT=502;
+    private String pendingExport="";
 
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        prefs = getSharedPreferences("qid_b006", MODE_PRIVATE);
-        montarTela();
-        carregarDia();
-        atualizar();
+    @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("qid_b006",MODE_PRIVATE);selectedDate=today();buildShell();showTab(0);loadDate();}
+    private int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
+    private String today(){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
+    private String dateBR(String key){try{return new SimpleDateFormat("dd/MM/yy",pt).format(new SimpleDateFormat("yyyy-MM-dd",Locale.US).parse(key));}catch(Exception e){return key;}}
+    private GradientDrawable bg(int color,int radius,int stroke,int strokeColor){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke>0)d.setStroke(dp(stroke),strokeColor);return d;}
+    private LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+    private TextView txt(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
+    private Button button(String s,int color,int fg){Button b=new Button(this);b.setText(s);b.setTextColor(fg);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(null,1);b.setBackground(bg(color,14,0,0));return b;}
+    private void buildShell(){
+        LinearLayout root=vertical();root.setBackgroundColor(CREAM);
+        LinearLayout header=vertical();header.setPadding(dp(16),dp(12),dp(16),dp(12));header.setBackgroundColor(WINE);
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.qid_user_logo);logo.setScaleType(ImageView.ScaleType.CENTER_CROP);row.addView(logo,new LinearLayout.LayoutParams(dp(54),dp(54)));
+        LinearLayout titles=vertical();titles.setPadding(dp(12),0,0,0);TextView title=txt("QID diário",23,Color.WHITE);title.setTypeface(null,1);titles.addView(title);titles.addView(txt("LOJA B006  •  CONTROLE DE QUEBRAS",10,Color.rgb(248,220,178)));row.addView(titles);header.addView(row);root.addView(header);
+        ScrollView scroll=new ScrollView(this);content=vertical();content.setPadding(dp(16),dp(14),dp(16),dp(18));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        nav=new LinearLayout(this);nav.setBackgroundColor(Color.WHITE);nav.setElevation(dp(8));root.addView(nav,new LinearLayout.LayoutParams(-1,dp(62)));
+        String[] labels={"Início","Conferência","Relatórios","Histórico"};String[] icons={"⌂","＋","▥","▦"};
+        for(int i=0;i<4;i++){final int tab=i;TextView t=txt(icons[i]+"\n"+labels[i],11,WINE);t.setGravity(Gravity.CENTER);t.setPadding(0,dp(5),0,0);t.setOnClickListener(v->showTab(tab));nav.addView(t,new LinearLayout.LayoutParams(0,-1,1));}
+        setContentView(root);
     }
-
-    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
-    private GradientDrawable fundo(int cor, int raio, int borda, int corBorda) {
-        GradientDrawable d = new GradientDrawable(); d.setColor(cor); d.setCornerRadius(dp(raio));
-        if (borda > 0) d.setStroke(dp(borda), corBorda); return d;
+    private void tabTitle(String s,String sub){TextView t=txt(s,22,WINE_DARK);t.setTypeface(null,1);content.addView(t);TextView d=txt(sub,12,Color.rgb(125,105,90));d.setPadding(0,dp(3),0,dp(14));content.addView(d);}
+    private void card(LinearLayout parent,View child){LinearLayout wrap=vertical();wrap.setPadding(dp(15),dp(13),dp(15),dp(13));wrap.setBackground(bg(Color.WHITE,17,1,Color.rgb(235,226,211)));wrap.addView(child);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,dp(12));parent.addView(wrap,p);}
+    private void showTab(int tab){currentTab=tab;content.removeAllViews();for(int i=0;i<nav.getChildCount();i++)((TextView)nav.getChildAt(i)).setTextColor(i==tab?WINE:GOLD);
+        if(tab==0)dashboard();else if(tab==1)conference();else if(tab==2)reports();else history();}
+    private JSONObject all(){try{return new JSONObject(prefs.getString("history","{}"));}catch(Exception e){return new JSONObject();}}
+    private JSONObject record(String key){return all().optJSONObject(key);}
+    private long value(JSONObject o,String k){Object v=o==null?null:o.opt(k);if(v==null)return 0;if(v instanceof Number)return ((Number)v).longValue();String s=String.valueOf(v).replaceAll("[^0-9]","");try{return Long.parseLong(s);}catch(Exception e){return 0;}}
+    private long[] sectorValues(JSONObject o){long[] a=new long[15];for(int i=0;i<15;i++){Object v=o==null?null:o.opt("s"+i);if(v instanceof Number)a[i]=((Number)v).longValue();else if(v!=null){String s=String.valueOf(v).replaceAll("[^0-9]","");try{a[i]=Long.parseLong(s);}catch(Exception ignored){}}}return a;}
+    private long total(long[] a){long t=0;for(long n:a)t+=n;return t;}
+    private String fmt(long cents){return money.format(cents/100.0);}
+    private void dashboard(){
+        tabTitle("Visão geral","Resumo operacional da loja B006");
+        JSONObject todayRec=record(today());long[] vals=sectorValues(todayRec);long t=total(vals);int filled=0;long largest=0;String largestName="—";
+        for(int i=0;i<15;i++){if(vals[i]>0)filled++;if(vals[i]>largest){largest=vals[i];largestName=sectors[i];}}
+        LinearLayout stats=vertical();TextView a=txt("QID DE HOJE",11,Color.GRAY);stats.addView(a);TextView big=txt(fmt(t),30,WINE);big.setTypeface(null,1);stats.addView(big);stats.addView(txt(filled+" de 15 setores com valores",12,Color.GRAY));card(content,stats);
+        LinearLayout row=new LinearLayout(this);row.addView(metric("Maior setor",largestName),new LinearLayout.LayoutParams(0,-2,1));row.addView(metric("Valor",fmt(largest)),new LinearLayout.LayoutParams(0,-2,1));card(content,row);
+        long month=0;int days=0,correct=0;String ym=today().substring(0,7);JSONObject h=all();Iterator<String> it=h.keys();while(it.hasNext()){String k=it.next();if(k.startsWith(ym)){JSONObject o=h.optJSONObject(k);month+=value(o,"total");days++;if(value(o,"total")==value(o,"informed"))correct++;}}
+        LinearLayout monthly=vertical();monthly.addView(txt("ACUMULADO DO MÊS",11,Color.GRAY));TextView m=txt(fmt(month),25,WINE);m.setTypeface(null,1);monthly.addView(m);monthly.addView(txt(days+" dias registrados  •  "+correct+" conferências iguais",12,Color.GRAY));card(content,monthly);
+        Button go=button("Abrir conferência de hoje",WINE,Color.WHITE);go.setOnClickListener(v->{selectedDate=today();showTab(1);loadDate();});content.addView(go);
+        TextView note=txt("Os dados são armazenados somente neste aparelho. Faça backups periódicos para evitar perda ao trocar ou resetar o celular.",11,Color.rgb(130,112,97));note.setPadding(dp(4),dp(12),dp(4),0);content.addView(note);
     }
-    private TextView texto(String s, int size, int color) {
-        TextView t = new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color); return t;
+    private View metric(String label,String val){LinearLayout l=vertical();l.addView(txt(label.toUpperCase(),10,Color.GRAY));TextView v=txt(val,16,WINE);v.setTypeface(null,1);l.addView(v);return l;}
+    private void conference(){
+        tabTitle("Conferência diária","Preencha os 15 setores. A soma é atualizada automaticamente.");
+        LinearLayout dateRow=new LinearLayout(this);dateRow.setGravity(Gravity.CENTER_VERTICAL);dateView=txt("Data: "+dateBR(selectedDate),14,WINE);dateView.setTypeface(null,1);dateRow.addView(dateView,new LinearLayout.LayoutParams(0,-2,1));
+        Button pick=button("Escolher data",Color.rgb(244,235,219),WINE);pick.setOnClickListener(v->pickDate());dateRow.addView(pick);card(content,dateRow);
+        LinearLayout list=vertical();list.setPadding(dp(12),dp(4),dp(12),dp(4));list.setBackground(bg(Color.WHITE,16,1,Color.rgb(235,226,211)));
+        for(int i=0;i<15;i++){final int idx=i;LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);TextView name=txt(sectors[i],14,INK);line.addView(name,new LinearLayout.LayoutParams(0,dp(48),1));
+            EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(15);e.setHint("0,00");e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setPadding(dp(8),0,dp(8),0);e.setTextColor(WINE_DARK);e.setBackground(bg(CREAM,9,1,Color.rgb(229,218,200)));fields[i]=e;line.addView(e,new LinearLayout.LayoutParams(dp(142),dp(42)));
+            Button zero=new Button(this);zero.setText("×");zero.setTextSize(17);zero.setTextColor(Color.GRAY);zero.setBackgroundColor(Color.TRANSPARENT);zero.setOnClickListener(v->e.setText(""));line.addView(zero,new LinearLayout.LayoutParams(dp(38),dp(44)));
+            list.addView(line);if(i<14){View d=new View(this);d.setBackgroundColor(Color.rgb(241,236,228));list.addView(d,new LinearLayout.LayoutParams(-1,dp(1)));}
+            e.addTextChangedListener(currencyWatcher(e,()->{if(!restoring){saveDate();updateTotals();}}));
+        }card(content,list);
+        LinearLayout sum=vertical();sum.addView(txt("QID TOTAL CALCULADO",11,Color.GRAY));totalView=txt("R$ 0,00",28,WINE);totalView.setTypeface(null,1);sum.addView(totalView);
+        sum.addView(txt("Total informado",13,INK));informed=new EditText(this);informed.setSingleLine(true);informed.setTextSize(16);informed.setHint("Digite o total informado");informed.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);informed.setBackground(bg(CREAM,9,1,Color.rgb(229,218,200)));sum.addView(informed,new LinearLayout.LayoutParams(-1,dp(48)));
+        diffView=txt("Diferença: —",14,INK);diffView.setPadding(0,dp(8),0,dp(3));sum.addView(diffView);statusView=txt("Informe o total para concluir.",13,Color.GRAY);sum.addView(statusView);card(content,sum);
+        informed.addTextChangedListener(currencyWatcher(informed,()->{if(!restoring){saveDate();updateTotals();}}));
+        Button copy=button("Copiar mensagem para WhatsApp",WINE,Color.WHITE);copy.setOnClickListener(v->copyMessage());content.addView(copy);
+        Button clear=button("Limpar valores desta data",Color.rgb(244,235,219),WINE);clear.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Limpar conferência?").setMessage("Apagar os valores de "+dateBR(selectedDate)+"?").setNegativeButton("Cancelar",null).setPositiveButton("Apagar",(d,w)->{restoring=true;for(EditText e:fields)e.setText("");informed.setText("");restoring=false;saveDate();updateTotals();}).show());content.addView(clear);
+        loadDate();
     }
-    private LinearLayout vertical() { LinearLayout l=new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
-    private void montarTela() {
-        ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(CREME);
-        LinearLayout root=vertical(); root.setPadding(dp(18),dp(18),dp(18),dp(28)); scroll.addView(root);
-
-        LinearLayout header=vertical(); header.setPadding(dp(18),dp(18),dp(18),dp(18));
-        header.setBackground(fundo(VINHO,22,0,0));
-        LinearLayout topo=new LinearLayout(this); topo.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.qid_user_logo); logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        topo.addView(logo,new LinearLayout.LayoutParams(dp(76),dp(76)));
-        LinearLayout titulos=vertical(); titulos.setPadding(dp(14),0,0,0);
-        TextView titulo=texto("QID diário",25,Color.WHITE); titulo.setTypeface(Typeface.DEFAULT,Typeface.BOLD); titulos.addView(titulo);
-        TextView loja=texto("LOJA B006",11,Color.rgb(245,220,174)); loja.setTypeface(Typeface.DEFAULT,Typeface.BOLD); loja.setPadding(0,dp(5),0,0); titulos.addView(loja);
-        topo.addView(titulos,new LinearLayout.LayoutParams(0,-2,1)); header.addView(topo);
-        dataView=texto("",13,Color.rgb(255,239,215)); dataView.setPadding(0,dp(14),0,0); header.addView(dataView);
-        root.addView(header);
-
-        TextView sec=texto("Valores por setor",19,TEXTO); sec.setTypeface(null,Typeface.BOLD); sec.setPadding(dp(2),dp(22),0,dp(10)); root.addView(sec);
-        LinearLayout lista=vertical(); lista.setPadding(dp(14),dp(4),dp(14),dp(4)); lista.setBackground(fundo(Color.WHITE,18,1,Color.rgb(235,226,211)));
-        for(int i=0;i<setores.length;i++) {
-            LinearLayout linha=new LinearLayout(this); linha.setGravity(Gravity.CENTER_VERTICAL); linha.setPadding(0,dp(3),0,dp(3));
-            TextView nome=texto(setores[i],15,TEXTO); linha.addView(nome,new LinearLayout.LayoutParams(0,dp(50),1));
-            EditText campo=new EditText(this); campo.setSingleLine(true); campo.setTextSize(15); campo.setHint("R$ 0,00");
-            campo.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
-            campo.setPadding(dp(12),0,dp(12),0); campo.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
-            campo.setTextColor(VINHO_ESCURO); campo.setHintTextColor(Color.rgb(168,157,147));
-            campo.setBackground(fundo(CREME,11,1,Color.rgb(229,218,200)));
-            linha.addView(campo,new LinearLayout.LayoutParams(dp(142),dp(44))); campos[i]=campo;
-            lista.addView(linha);
-            if(i<setores.length-1){View div=new View(this);div.setBackgroundColor(Color.rgb(241,236,228));lista.addView(div,new LinearLayout.LayoutParams(-1,dp(1)));}
-            campo.addTextChangedListener(watcherMonetario(campo,()->{if(!restaurando){salvarDia();atualizar();}}));
-        }
-        root.addView(lista);
-
-        LinearLayout resumo=vertical(); resumo.setPadding(dp(18),dp(16),dp(18),dp(16)); resumo.setBackground(fundo(Color.WHITE,18,1,Color.rgb(235,226,211)));
-        TextView lbl=texto("QID TOTAL CALCULADO",11,Color.rgb(132,111,93)); lbl.setTypeface(null,Typeface.BOLD); resumo.addView(lbl);
-        totalView=texto("R$ 0,00",30,VINHO); totalView.setTypeface(null,Typeface.BOLD); totalView.setPadding(0,dp(4),0,dp(10)); resumo.addView(totalView);
-        TextView infol=texto("Total informado",14,TEXTO); infol.setTypeface(null,Typeface.BOLD); resumo.addView(infol);
-        informado=new EditText(this); informado.setSingleLine(true); informado.setTextSize(17); informado.setHint("Digite o total informado");
-        informado.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL); informado.setPadding(dp(12),0,dp(12),0);
-        informado.setBackground(fundo(CREME,11,1,Color.rgb(229,218,200))); informado.setTextColor(VINHO_ESCURO);
-        resumo.addView(informado,new LinearLayout.LayoutParams(-1,dp(50)));
-        diferencaView=texto("Diferença: —",14,TEXTO); diferencaView.setPadding(0,dp(12),0,dp(4)); resumo.addView(diferencaView);
-        statusView=texto("Informe o total para concluir a conferência.",13,Color.rgb(120,105,91)); resumo.addView(statusView);
-        informado.addTextChangedListener(watcherMonetario(informado,()->{if(!restaurando){salvarDia();atualizar();}}));
-        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.setMargins(0,dp(16),0,0);root.addView(resumo,rp);
-
-        Button copiar=botao("Copiar mensagem para WhatsApp",VINHO,Color.WHITE); copiar.setOnClickListener(v->copiarMensagem());
-        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(54));bp.setMargins(0,dp(16),0,dp(8));root.addView(copiar,bp);
-        Button historico=botao("Histórico e resumo mensal",Color.rgb(244,235,219),VINHO);historico.setOnClickListener(v->mostrarHistorico());root.addView(historico,new LinearLayout.LayoutParams(-1,dp(50)));
-        Button limpar=botao("Limpar valores de hoje",Color.TRANSPARENT,Color.rgb(125,99,83));limpar.setOnClickListener(v->confirmarLimpeza());
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.setMargins(0,dp(5),0,0);root.addView(limpar,lp);
-        setContentView(scroll);
+    private TextWatcher currencyWatcher(EditText field,Runnable changed){return new TextWatcher(){boolean busy=false;public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable e){if(busy)return;String digits=e.toString().replaceAll("[^0-9]","");if(!digits.isEmpty()){try{BigDecimal n=new BigDecimal(digits).movePointLeft(2);DecimalFormat df=new DecimalFormat("#,##0.00",new DecimalFormatSymbols(pt));df.setGroupingUsed(true);String f=df.format(n);if(!f.equals(e.toString())){busy=true;field.setText(f);field.setSelection(f.length());busy=false;}}catch(Exception ignored){}}changed.run();}};}
+    private long cents(EditText e){String s=e.getText().toString().replaceAll("[^0-9]","");try{return s.isEmpty()?0:Long.parseLong(s);}catch(Exception ex){return 0;}}
+    private long currentTotal(){long n=0;for(EditText e:fields)n+=cents(e);return n;}
+    private void updateTotals(){long t=currentTotal(),inf=cents(informed);totalView.setText(fmt(t));boolean has=!informed.getText().toString().trim().isEmpty();long diff=inf-t;if(!has){diffView.setText("Diferença: —");statusView.setText("Informe o total para concluir.");statusView.setTextColor(Color.GRAY);}else if(diff==0){diffView.setText("Diferença: R$ 0,00");statusView.setText("✓ CONFERÊNCIA CORRETA");statusView.setTextColor(Color.rgb(25,135,75));}else{diffView.setText("Diferença: "+fmt(Math.abs(diff))+(diff>0?" a mais":" a menos"));statusView.setText("✕ OS VALORES NÃO CONFEREM");statusView.setTextColor(Color.rgb(185,50,45));}}
+    private void saveDate(){try{JSONObject h=all(),o=new JSONObject();long[] a=new long[15];for(int i=0;i<15;i++){a[i]=cents(fields[i]);o.put("s"+i,a[i]);}o.put("date",dateBR(selectedDate));o.put("total",total(a));o.put("informed",cents(informed));h.put(selectedDate,o);prefs.edit().putString("history",h.toString()).apply();}catch(Exception ignored){}}
+    private void loadDate(){if(fields[0]==null)return;restoring=true;JSONObject o=record(selectedDate);long[] a=sectorValues(o);for(int i=0;i<15;i++)fields[i].setText(a[i]==0?"":plainMoney(a[i]));long inf=value(o,"informed");informed.setText(inf==0?"":plainMoney(inf));if(dateView!=null)dateView.setText("Data: "+dateBR(selectedDate)+(selectedDate.equals(today())?"  •  Hoje":"  •  Histórico editável"));restoring=false;updateTotals();}
+    private String plainMoney(long cents){DecimalFormat f=new DecimalFormat("0.00",new DecimalFormatSymbols(pt));return f.format(cents/100.0);}
+    private void pickDate(){Calendar c=Calendar.getInstance();try{c.setTime(new SimpleDateFormat("yyyy-MM-dd",Locale.US).parse(selectedDate));}catch(Exception ignored){}new DatePickerDialog(this,(v,y,m,d)->{selectedDate=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d);showTab(1);loadDate();},c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)).show();}
+    private String message(){StringBuilder b=new StringBuilder();b.append("*🗓️Data: ").append(dateBR(selectedDate)).append("*\n*▶️Loja: B006*\n\n⚠️ *QID (Quebra identificada)*\n");for(int i=0;i<15;i++)b.append("☑️ *").append(sectors[i]).append(": ").append(fmt(cents(fields[i]))).append("*\n");b.append("\n▶️ *Qid Total: ").append(fmt(currentTotal())).append("*");return b.toString();}
+    private void copyMessage(){if(informed.getText().toString().trim().isEmpty()||cents(informed)!=currentTotal()){new AlertDialog.Builder(this).setMessage("Só é possível copiar quando o total informado for igual ao calculado.").setPositiveButton("OK",null).show();return;}((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("QID diário",message()));new AlertDialog.Builder(this).setMessage("Mensagem copiada com os asteriscos de negrito do WhatsApp.").setPositiveButton("OK",null).show();}
+    private void reports(){
+        tabTitle("Relatórios","Análise mensal por dia e por setor");
+        LinearLayout choose=new LinearLayout(this);Button prev=button("‹",Color.rgb(244,235,219),WINE),next=button("›",Color.rgb(244,235,219),WINE);TextView month=txt(monthName(),16,WINE);month.setGravity(Gravity.CENTER);choose.addView(prev,new LinearLayout.LayoutParams(dp(54),dp(48)));choose.addView(month,new LinearLayout.LayoutParams(0,dp(48),1));choose.addView(next,new LinearLayout.LayoutParams(dp(54),dp(48)));card(content,choose);
+        prev.setOnClickListener(v->{shiftMonth(-1);showTab(2);});next.setOnClickListener(v->{shiftMonth(1);showTab(2);});
+        String ym=reportMonth;JSONObject h=all();long monthTotal=0;int days=0,ok=0;long[] bySector=new long[15];ArrayList<String> keys=new ArrayList<>();Iterator<String> it=h.keys();while(it.hasNext()){String k=it.next();if(k.startsWith(ym)){keys.add(k);JSONObject o=h.optJSONObject(k);monthTotal+=value(o,"total");days++;if(value(o,"total")==value(o,"informed"))ok++;long[] a=sectorValues(o);for(int i=0;i<15;i++)bySector[i]+=a[i];}}
+        Collections.sort(keys);LinearLayout summary=vertical();summary.addView(txt("TOTAL DO MÊS",11,Color.GRAY));TextView amount=txt(fmt(monthTotal),27,WINE);amount.setTypeface(null,1);summary.addView(amount);summary.addView(txt(days+" dias registrados  •  "+ok+" conferidos",12,Color.GRAY));card(content,summary);
+        TextView sh=txt("Quebra por setor",17,INK);sh.setTypeface(null,1);content.addView(sh);content.addView(txt("Acumulado no mês selecionado",11,Color.GRAY));
+        Integer[] order=new Integer[15];for(int i=0;i<15;i++)order[i]=i;Arrays.sort(order,(a,b)->Long.compare(bySector[b],bySector[a]));long max=bySector[order[0]];
+        for(int ix:order){if(bySector[ix]==0)continue;LinearLayout item=vertical();LinearLayout labels=new LinearLayout(this);TextView name=txt(sectors[ix],13,INK);labels.addView(name,new LinearLayout.LayoutParams(0,-2,1));labels.addView(txt(fmt(bySector[ix]),13,WINE));item.addView(labels);ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);bar.setProgress(max==0?0:(int)(bySector[ix]*100/max));bar.setProgressTintList(android.content.res.ColorStateList.valueOf(GOLD));item.addView(bar,new LinearLayout.LayoutParams(-1,dp(8)));item.setPadding(0,dp(7),0,dp(7));content.addView(item);}
+        TextView dh=txt("Movimento diário",17,INK);dh.setTypeface(null,1);dh.setPadding(0,dp(16),0,dp(8));content.addView(dh);
+        for(String k:keys){JSONObject o=h.optJSONObject(k);LinearLayout line=new LinearLayout(this);TextView d=txt(dateBR(k),13,INK);line.addView(d,new LinearLayout.LayoutParams(0,dp(40),1));line.addView(txt(fmt(value(o,"total")),13,WINE));line.setGravity(Gravity.CENTER_VERTICAL);line.setOnClickListener(v->{selectedDate=k;showTab(1);loadDate();});content.addView(line);}
+        Button pdf=button("Exportar relatório PDF",WINE,Color.WHITE);pdf.setOnClickListener(v->export("pdf"));content.addView(pdf);Button excel=button("Exportar Excel (.xlsx)",Color.rgb(244,235,219),WINE);excel.setOnClickListener(v->export("xlsx"));content.addView(excel);
     }
-    private Button botao(String s,int bg,int fg){Button b=new Button(this);b.setText(s);b.setTextColor(fg);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(null,Typeface.BOLD);b.setBackground(fundo(bg,14, bg==Color.TRANSPARENT?1:0,Color.rgb(220,207,186)));return b;}
-    private TextWatcher watcher(Runnable r){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){r.run();}public void afterTextChanged(Editable e){}};}
-    // Formata enquanto digita usando centavos: 1 -> 0,01; 100 -> 1,00;
-    // 10000 -> 100,00; 100000 -> 1.000,00; 1000000 -> 10.000,00.
-    private TextWatcher watcherMonetario(EditText campo, Runnable aoAlterar) {
-        return new TextWatcher() {
-            private boolean formatando = false;
-            public void beforeTextChanged(CharSequence s,int st,int count,int after) {}
-            public void onTextChanged(CharSequence s,int start,int before,int count) {}
-            public void afterTextChanged(Editable e) {
-                if (formatando) return;
-                String digitos = e.toString().replaceAll("[^0-9]", "");
-                if (digitos.isEmpty()) {
-                    aoAlterar.run();
-                    return;
-                }
-                try {
-                    BigDecimal valor = new BigDecimal(digitos).movePointLeft(2);
-                    DecimalFormatSymbols simbolos = new DecimalFormatSymbols(pt);
-                    DecimalFormat formato = new DecimalFormat("#,##0.00", simbolos);
-                    formato.setGroupingUsed(true);
-                    formato.setMinimumFractionDigits(2);
-                    formato.setMaximumFractionDigits(2);
-                    String formatado = formato.format(valor);
-                    if (!formatado.equals(e.toString())) {
-                        formatando = true;
-                        campo.setText(formatado);
-                        campo.setSelection(formatado.length());
-                        formatando = false;
-                    }
-                } catch (NumberFormatException ignored) {
-                    formatando = false;
-                }
-                aoAlterar.run();
-            }
-        };
+    private String reportMonth=new SimpleDateFormat("yyyy-MM",Locale.US).format(new Date());
+    private String monthName(){try{Date d=new SimpleDateFormat("yyyy-MM",Locale.US).parse(reportMonth);return new SimpleDateFormat("MMMM 'de' yyyy",pt).format(d);}catch(Exception e){return reportMonth;}}
+    private void shiftMonth(int n){try{Calendar c=Calendar.getInstance();c.setTime(new SimpleDateFormat("yyyy-MM",Locale.US).parse(reportMonth));c.add(Calendar.MONTH,n);reportMonth=new SimpleDateFormat("yyyy-MM",Locale.US).format(c.getTime());}catch(Exception ignored){}}
+    private void history(){
+        tabTitle("Histórico","Escolha uma data para consultar ou corrigir uma conferência.");
+        Button pick=button("Abrir calendário",WINE,Color.WHITE);pick.setOnClickListener(v->pickDate());content.addView(pick);
+        JSONObject h=all();ArrayList<String> keys=new ArrayList<>();Iterator<String> it=h.keys();while(it.hasNext())keys.add(it.next());Collections.sort(keys,Collections.reverseOrder());
+        if(keys.isEmpty()){content.addView(txt("Nenhuma conferência salva ainda.",14,Color.GRAY));return;}
+        for(String k:keys){JSONObject o=h.optJSONObject(k);LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);LinearLayout left=vertical();left.addView(txt(dateBR(k),14,INK));left.addView(txt(fmt(value(o,"total")),16,WINE));line.addView(left,new LinearLayout.LayoutParams(0,-2,1));TextView status=txt(value(o,"total")==value(o,"informed")?"✓ Correto":"Verificar",12,value(o,"total")==value(o,"informed")?Color.rgb(25,135,75):Color.rgb(185,80,45));line.addView(status);line.setPadding(dp(12),dp(10),dp(12),dp(10));line.setBackground(bg(Color.WHITE,12,1,Color.rgb(235,226,211)));line.setOnClickListener(v->{selectedDate=k;showTab(1);loadDate();});LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,dp(8));content.addView(line,p);}
+        Button backup=button("Fazer backup dos dados",Color.rgb(244,235,219),WINE);backup.setOnClickListener(v->chooseExport("json"));content.addView(backup);Button restore=button("Restaurar backup",Color.rgb(244,235,219),WINE);restore.setOnClickListener(v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),REQ_IMPORT));content.addView(restore);
     }
-    private String hoje(){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
-    private String dataBr(){return new SimpleDateFormat("dd/MM/yy",pt).format(new Date());}
-    private long centavos(EditText e){
-        String s=e.getText().toString().trim().replace("R$","").replace(" ","").replace("\u00a0","");
-        if(s.isEmpty())return 0; s=s.replace(".","").replace(",",".");
-        try{return Math.round(Double.parseDouble(s)*100.0);}catch(Exception ex){return 0;}
-    }
-    private long soma(){long n=0;for(EditText e:campos)n+=centavos(e);return n;}
-    private String br(long c){return moeda.format(c/100.0).replace("\u00a0","\u00a0");}
-    private void atualizar(){
-        long total=soma(),inf=centavos(informado);totalView.setText(br(total));
-        boolean tem=!informado.getText().toString().trim().isEmpty();long dif=inf-total;
-        if(!tem){diferencaView.setText("Diferença: —");statusView.setText("Informe o total para concluir a conferência.");statusView.setTextColor(Color.rgb(120,105,91));}
-        else if(dif==0){diferencaView.setText("Diferença: R$ 0,00");statusView.setText("✓ CONFERÊNCIA CORRETA");statusView.setTextColor(Color.rgb(28,132,79));}
-        else{diferencaView.setText("Diferença: "+br(Math.abs(dif))+(dif>0?" a mais":" a menos"));statusView.setText("✕ OS VALORES NÃO CONFEREM");statusView.setTextColor(Color.rgb(184,54,48));}
-    }
-    private JSONObject registro()throws Exception{JSONObject o=new JSONObject();o.put("date",dataBr());o.put("total",soma());o.put("informed",centavos(informado));for(int i=0;i<15;i++)o.put("s"+i,campos[i].getText().toString());return o;}
-    private void salvarDia(){try{JSONObject all=new JSONObject(prefs.getString("history","{}"));all.put(hoje(),registro());prefs.edit().putString("history",all.toString()).apply();}catch(Exception ignored){}}
-    private void carregarDia(){
-        restaurando=true;dataView.setText("🗓️  "+dataBr()+"     •     Loja B006");
-        try{JSONObject all=new JSONObject(prefs.getString("history","{}"));JSONObject o=all.optJSONObject(hoje());if(o!=null){for(int i=0;i<15;i++)campos[i].setText(o.optString("s"+i,""));if(o.has("informed")&&o.optLong("informed")>0)informado.setText(String.format(pt,"%.2f",o.optLong("informed")/100.0));}}catch(Exception ignored){}
-        restaurando=false;
-    }
-    private String mensagem(){
-        StringBuilder b=new StringBuilder();
-        b.append("*🗓️Data: ").append(dataBr()).append("*\n");
-        b.append("*▶️Loja: B006*\n\n");
-        b.append("⚠️ *QID (Quebra identificada)*\n");
-        for(int i=0;i<15;i++)b.append("☑️ *").append(setores[i]).append(": ").append(br(centavos(campos[i]))).append("*\n");
-        b.append("\n▶️ *Qid Total: ").append(br(soma())).append("*");
-        return b.toString();
-    }
-    private void copiarMensagem(){
-        if(informado.getText().toString().trim().isEmpty()||centavos(informado)!=soma()){atualizar();new AlertDialog.Builder(this).setMessage("A mensagem só pode ser copiada quando o total informado for igual ao QID calculado.").setPositiveButton("OK",null).show();return;}
-        ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);cm.setPrimaryClip(ClipData.newPlainText("QID diário",mensagem()));
-        new AlertDialog.Builder(this).setTitle("Conferência correta").setMessage("Mensagem copiada com a formatação para WhatsApp.").setPositiveButton("OK",null).show();
-    }
-    private void mostrarHistorico(){
-        try{JSONObject all=new JSONObject(prefs.getString("history","{}"));String mes=new SimpleDateFormat("yyyy-MM",Locale.US).format(new Date());StringBuilder b=new StringBuilder("RESUMO DO MÊS\n\n");long total=0;int dias=0;
-            java.util.Iterator<String> it=all.keys();while(it.hasNext()){String k=it.next();if(k.startsWith(mes)){JSONObject o=all.getJSONObject(k);long t=o.optLong("total");total+=t;dias++;b.append(o.optString("date",k)).append("  •  ").append(br(t)).append(o.optLong("total")==o.optLong("informed")?"  ✓":"  ✕").append("\n");}}
-            b.append("\nDias registrados: ").append(dias).append("\nSoma dos totais: ").append(br(total));new AlertDialog.Builder(this).setTitle("Histórico B006").setMessage(b.toString()).setPositiveButton("Fechar",null).show();
-        }catch(Exception e){new AlertDialog.Builder(this).setMessage("Nenhum registro encontrado.").setPositiveButton("OK",null).show();}
-    }
-    private void confirmarLimpeza(){new AlertDialog.Builder(this).setTitle("Limpar conferência?").setMessage("Os campos de hoje serão apagados.").setNegativeButton("Cancelar",null).setPositiveButton("Limpar",(d,w)->{restaurando=true;for(EditText e:campos)e.setText("");informado.setText("");restaurando=false;salvarDia();atualizar();}).show();}
+    private void export(String type){pendingExport=type;String name="QID_B006_"+reportMonth+(type.equals("pdf")?".pdf":".xlsx");Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(type.equals("pdf")?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").putExtra(Intent.EXTRA_TITLE,name).addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,REQ_EXPORT);}
+    private void chooseExport(String type){pendingExport=type;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE,"Backup_QID_B006.json").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,REQ_EXPORT);}
+    @Override protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(res!=RESULT_OK||data==null)return;try{if(req==REQ_EXPORT){OutputStream out=getContentResolver().openOutputStream(data.getData());if(out==null)return;if(pendingExport.equals("pdf"))writePdf(out);else if(pendingExport.equals("xlsx"))writeXlsx(out);else out.write(all().toString(2).getBytes("UTF-8"));out.close();new AlertDialog.Builder(this).setMessage("Arquivo exportado com sucesso.").setPositiveButton("OK",null).show();}else if(req==REQ_IMPORT){InputStream in=getContentResolver().openInputStream(data.getData());ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))>0)b.write(buf,0,n);in.close();JSONObject backup=new JSONObject(b.toString("UTF-8"));prefs.edit().putString("history",backup.toString()).apply();showTab(3);new AlertDialog.Builder(this).setMessage("Backup restaurado.").setPositiveButton("OK",null).show();}}catch(Exception e){new AlertDialog.Builder(this).setMessage("Não foi possível processar o arquivo: "+e.getMessage()).setPositiveButton("OK",null).show();}}
+    private void writePdf(OutputStream out)throws Exception{android.graphics.pdf.PdfDocument pdf=new android.graphics.pdf.PdfDocument();android.graphics.Paint p=new android.graphics.Paint(3);android.graphics.pdf.PdfDocument.PageInfo info=new android.graphics.pdf.PdfDocument.PageInfo.Builder(595,842,1).create();android.graphics.pdf.PdfDocument.Page page=pdf.startPage(info);Canvas c=page.getCanvas();p.setColor(WINE);p.setTextSize(22);p.setTypeface(Typeface.create("sans-serif",1));c.drawText("QID diário • Loja B006",36,48,p);p.setTextSize(13);p.setColor(INK);c.drawText("Relatório mensal: "+monthName(),36,76,p);int y=112;JSONObject h=all();ArrayList<String> keys=new ArrayList<>();Iterator<String> it=h.keys();while(it.hasNext()){String k=it.next();if(k.startsWith(reportMonth))keys.add(k);}Collections.sort(keys);long sum=0;for(String k:keys){JSONObject o=h.optJSONObject(k);String line=dateBR(k)+"     "+fmt(value(o,"total"))+"     "+(value(o,"total")==value(o,"informed")?"CONFERIDO":"DIVERGÊNCIA");c.drawText(line,36,y,p);y+=22;sum+=value(o,"total");if(y>790)break;}p.setTypeface(Typeface.create("sans-serif",1));c.drawText("Total do mês: "+fmt(sum),36,810,p);pdf.finishPage(page);pdf.writeTo(out);pdf.close();}
+    private void writeXlsx(OutputStream output)throws Exception{ZipOutputStream z=new ZipOutputStream(output);put(z,"[Content_Types].xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>");
+        put(z,"_rels/.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+        put(z,"xl/workbook.xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"QID B006\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
+        put(z,"xl/_rels/workbook.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>");
+        StringBuilder s=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>");String[] heads={"Data","Loja"};for(int i=0;i<15;i++)heads=Arrays.copyOf(heads,heads.length+1);heads[0]="Data";heads[1]="Loja";for(int i=0;i<15;i++)heads[i+2]=sectors[i];heads=Arrays.copyOf(heads,18);heads[17]="QID Total";
+        rowXml(s,1,heads);JSONObject h=all();ArrayList<String> keys=new ArrayList<>();Iterator<String> it=h.keys();while(it.hasNext()){String k=it.next();if(k.startsWith(reportMonth))keys.add(k);}Collections.sort(keys);int r=2;for(String k:keys){JSONObject o=h.optJSONObject(k);long[] a=sectorValues(o);String[] cells=new String[18];cells[0]=dateBR(k);cells[1]="B006";for(int i=0;i<15;i++)cells[i+2]=String.format(Locale.US,"%.2f",a[i]/100.0);cells[17]=String.format(Locale.US,"%.2f",total(a)/100.0);rowXml(s,r++,cells);}s.append("</sheetData></worksheet>");put(z,"xl/worksheets/sheet1.xml",s.toString());z.finish();}
+    private void rowXml(StringBuilder s,int row,String[] vals){s.append("<row r=\"").append(row).append("\">");for(int i=0;i<vals.length;i++){String col="";int n=i+1;while(n>0){int rem=(n-1)%26;col=(char)('A'+rem)+col;n=(n-1)/26;}String v=vals[i]==null?"":vals[i];boolean numeric=row>1&&i>=2;s.append("<c r=\"").append(col).append(row).append("\"");if(!numeric)s.append(" t=\"inlineStr\"");s.append(">");if(numeric)s.append("<v>").append(v).append("</v>");else s.append("<is><t>").append(xml(v)).append("</t></is>");s.append("</c>");}s.append("</row>");}
+    private String xml(String s){return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&apos;");}
+    private void put(ZipOutputStream z,String name,String value)throws Exception{z.putNextEntry(new ZipEntry(name));z.write(value.getBytes("UTF-8"));z.closeEntry();}
 }
