@@ -131,13 +131,115 @@ public class MainActivity extends Activity {
     private void chooseExport(String type){pendingExport=type;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE,"Backup_QID_B006.json").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,REQ_EXPORT);}
     @Override protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(res!=RESULT_OK||data==null)return;try{if(req==REQ_EXPORT){OutputStream out=getContentResolver().openOutputStream(data.getData());if(out==null)return;if(pendingExport.equals("pdf"))writePdf(out);else if(pendingExport.equals("xlsx"))writeXlsx(out);else out.write(all().toString(2).getBytes("UTF-8"));out.close();new AlertDialog.Builder(this).setMessage("Arquivo exportado com sucesso.").setPositiveButton("OK",null).show();}else if(req==REQ_IMPORT){InputStream in=getContentResolver().openInputStream(data.getData());ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))>0)b.write(buf,0,n);in.close();JSONObject backup=new JSONObject(b.toString("UTF-8"));prefs.edit().putString("history",backup.toString()).apply();showTab(3);new AlertDialog.Builder(this).setMessage("Backup restaurado.").setPositiveButton("OK",null).show();}}catch(Exception e){new AlertDialog.Builder(this).setMessage("Não foi possível processar o arquivo: "+e.getMessage()).setPositiveButton("OK",null).show();}}
     private void writePdf(OutputStream out)throws Exception{android.graphics.pdf.PdfDocument pdf=new android.graphics.pdf.PdfDocument();android.graphics.Paint p=new android.graphics.Paint(3);android.graphics.pdf.PdfDocument.PageInfo info=new android.graphics.pdf.PdfDocument.PageInfo.Builder(595,842,1).create();android.graphics.pdf.PdfDocument.Page page=pdf.startPage(info);Canvas c=page.getCanvas();p.setColor(WINE);p.setTextSize(22);p.setTypeface(Typeface.create("sans-serif",1));c.drawText("QID diário • Loja B006",36,48,p);p.setTextSize(13);p.setColor(INK);c.drawText("Relatório mensal: "+monthName(),36,76,p);int y=112;JSONObject h=all();ArrayList<String> keys=new ArrayList<>();Iterator<String> it=h.keys();while(it.hasNext()){String k=it.next();if(k.startsWith(reportMonth))keys.add(k);}Collections.sort(keys);long sum=0;for(String k:keys){JSONObject o=h.optJSONObject(k);String line=dateBR(k)+"     "+fmt(value(o,"total"))+"     "+(value(o,"total")==value(o,"informed")?"CONFERIDO":"DIVERGÊNCIA");c.drawText(line,36,y,p);y+=22;sum+=value(o,"total");if(y>790)break;}p.setTypeface(Typeface.create("sans-serif",1));c.drawText("Total do mês: "+fmt(sum),36,810,p);pdf.finishPage(page);pdf.writeTo(out);pdf.close();}
-    private void writeXlsx(OutputStream output)throws Exception{ZipOutputStream z=new ZipOutputStream(output);put(z,"[Content_Types].xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>");
+    private void writeXlsx(OutputStream output)throws Exception {
+        JSONObject history=all();
+        ArrayList<String> keys=new ArrayList<>();
+        Iterator<String> iterator=history.keys();
+        while(iterator.hasNext()){String k=iterator.next();if(k.startsWith(reportMonth))keys.add(k);}
+        Collections.sort(keys);
+
+        long monthTotal=0, informedTotal=0;
+        long[] sectorTotals=new long[15];
+        int correct=0, divergences=0;
+        for(String k:keys){
+            JSONObject o=history.optJSONObject(k);long[] a=sectorValues(o);
+            monthTotal+=total(a);informedTotal+=value(o,"informed");
+            for(int i=0;i<15;i++)sectorTotals[i]+=a[i];
+            if(value(o,"informed")>0 && value(o,"informed")==total(a))correct++;
+            else if(value(o,"informed")>0)divergences++;
+        }
+        long maxSector=0;for(long v:sectorTotals)maxSector=Math.max(maxSector,v);
+
+        ZipOutputStream z=new ZipOutputStream(output);
+        put(z,"[Content_Types].xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/></Types>");
         put(z,"_rels/.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
-        put(z,"xl/workbook.xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"QID B006\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
-        put(z,"xl/_rels/workbook.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>");
-        StringBuilder s=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>");String[] heads={"Data","Loja"};for(int i=0;i<15;i++)heads=Arrays.copyOf(heads,heads.length+1);heads[0]="Data";heads[1]="Loja";for(int i=0;i<15;i++)heads[i+2]=sectors[i];heads=Arrays.copyOf(heads,18);heads[17]="QID Total";
-        rowXml(s,1,heads);JSONObject h=all();ArrayList<String> keys=new ArrayList<>();Iterator<String> it=h.keys();while(it.hasNext()){String k=it.next();if(k.startsWith(reportMonth))keys.add(k);}Collections.sort(keys);int r=2;for(String k:keys){JSONObject o=h.optJSONObject(k);long[] a=sectorValues(o);String[] cells=new String[18];cells[0]=dateBR(k);cells[1]="B006";for(int i=0;i<15;i++)cells[i+2]=String.format(Locale.US,"%.2f",a[i]/100.0);cells[17]=String.format(Locale.US,"%.2f",total(a)/100.0);rowXml(s,r++,cells);}s.append("</sheetData></worksheet>");put(z,"xl/worksheets/sheet1.xml",s.toString());z.finish();}
-    private void rowXml(StringBuilder s,int row,String[] vals){s.append("<row r=\"").append(row).append("\">");for(int i=0;i<vals.length;i++){String col="";int n=i+1;while(n>0){int rem=(n-1)%26;col=(char)('A'+rem)+col;n=(n-1)/26;}String v=vals[i]==null?"":vals[i];boolean numeric=row>1&&i>=2;s.append("<c r=\"").append(col).append(row).append("\"");if(!numeric)s.append(" t=\"inlineStr\"");s.append(">");if(numeric)s.append("<v>").append(v).append("</v>");else s.append("<is><t>").append(xml(v)).append("</t></is>");s.append("</c>");}s.append("</row>");}
+        put(z,"xl/workbook.xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Resumo mensal\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Detalhamento\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>");
+        put(z,"xl/_rels/workbook.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet2.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>");
+        put(z,"xl/styles.xml",stylesXml());
+
+        StringBuilder summary=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"8\" topLeftCell=\"A9\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><cols><col min=\"1\" max=\"1\" width=\"24\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"19\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"18\" customWidth=\"1\"/><col min=\"4\" max=\"4\" width=\"18\" customWidth=\"1\"/><col min=\"5\" max=\"5\" width=\"20\" customWidth=\"1\"/></cols><sheetData>");
+        summaryRow(summary,1,new String[]{"RELATÓRIO MENSAL • QID DIÁRIO"},new int[]{1});
+        summaryRow(summary,2,new String[]{"LOJA B006  |  "+monthName()+"  |  Gerado em "+new SimpleDateFormat("dd/MM/yyyy HH:mm",pt).format(new Date())},new int[]{2});
+        summaryRow(summary,4,new String[]{"INDICADORES DO MÊS","", "CONFERÊNCIAS","", "STATUS"},new int[]{3,0,3,0,3});
+        summaryRow(summary,5,new String[]{fmt(monthTotal),"",keys.size()+" dias registrados","",correct+" corretas  •  "+divergences+" divergentes"},new int[]{7,0,12,0,12});
+        summaryRow(summary,7,new String[]{"DESEMPENHO POR SETOR"},new int[]{3});
+        summaryRow(summary,8,new String[]{"Setor","Valor acumulado","Participação"},new int[]{4,4,4});
+        Integer[] order=new Integer[15];for(int i=0;i<15;i++)order[i]=i;
+        Arrays.sort(order,(a,b)->Long.compare(sectorTotals[b],sectorTotals[a]));
+        int row=9;
+        for(int ix:order){
+            double share=monthTotal==0?0:(double)sectorTotals[ix]/(double)monthTotal;
+            summaryRow(summary,row++,new String[]{sectors[ix],Long.toString(sectorTotals[ix]),Double.toString(share)},new int[]{5,6,10});
+        }
+        summaryRow(summary,row++,new String[]{"TOTAL GERAL",Long.toString(monthTotal),"1"},new int[]{7,7,10});
+        row+=2;
+        summaryRow(summary,row++,new String[]{"ACOMPANHAMENTO DIÁRIO"},new int[]{3});
+        summaryRow(summary,row++,new String[]{"Data","QID total","Total informado","Diferença","Conferência"},new int[]{4,4,4,4,4});
+        for(String k:keys){
+            JSONObject o=history.optJSONObject(k);long t=value(o,"total"),inf=value(o,"informed"),diff=inf-t;
+            String status=inf<=0?"PENDENTE":(diff==0?"CORRETO":"DIVERGÊNCIA");
+            int st=inf<=0?9:(diff==0?8:9);
+            summaryRow(summary,row++,new String[]{dateBR(k),Long.toString(t),Long.toString(inf),Long.toString(Math.abs(diff)),status},new int[]{5,6,6,6,st});
+        }
+        summary.append("</sheetData><mergeCells count=\"1\"><mergeCell ref=\"A1:E1\"/></mergeCells><autoFilter ref=\"A8:C23\"/></worksheet>");
+        put(z,"xl/worksheets/sheet1.xml",summary.toString());
+
+        StringBuilder detail=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"20\"/><cols>");
+        for(int i=1;i<=21;i++){int width=(i==1?14:(i==2?10:(i>=18?18:16)));detail.append("<col min=\"").append(i).append("\" max=\"").append(i).append("\" width=\"").append(width).append("\" customWidth=\"1\"/>");}
+        detail.append("</cols><sheetData>");
+        String[] headers=new String[21];headers[0]="Data";headers[1]="Loja";for(int i=0;i<15;i++)headers[i+2]=sectors[i];headers[17]="QID Total";headers[18]="Total informado";headers[19]="Diferença";headers[20]="Status";
+        int[] headerStyles=new int[21];Arrays.fill(headerStyles,4);summaryRow(detail,1,headers,headerStyles);
+        int dr=2;
+        for(String k:keys){
+            JSONObject o=history.optJSONObject(k);long[] a=sectorValues(o);long t=total(a),inf=value(o,"informed"),diff=inf-t;
+            String[] cells=new String[21];cells[0]=dateBR(k);cells[1]="B006";
+            for(int i=0;i<15;i++)cells[i+2]=Long.toString(a[i]);
+            cells[17]=Long.toString(t);cells[18]=Long.toString(inf);cells[19]=Long.toString(Math.abs(diff));cells[20]=inf<=0?"PENDENTE":(diff==0?"CORRETO":"DIVERGÊNCIA");
+            int[] styles=new int[21];styles[0]=5;styles[1]=5;for(int i=2;i<20;i++)styles[i]=6;styles[20]=inf<=0||diff!=0?9:8;
+            summaryRow(detail,dr++,cells,styles);
+        }
+        detail.append("</sheetData><autoFilter ref=\"A1:U").append(Math.max(1,dr-1)).append("\"/></worksheet>");
+        put(z,"xl/worksheets/sheet2.xml",detail.toString());
+        z.finish();
+    }
+    private String stylesXml(){
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"+
+        "<numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"&quot;R$&quot; #,##0.00\"/><numFmt numFmtId=\"165\" formatCode=\"0.0%\"/></numFmts>"+
+        "<fonts count=\"4\"><font><sz val=\"10\"/><name val=\"Aptos\"/></font><font><b/><sz val=\"18\"/><color rgb=\"FFFFFFFF\"/><name val=\"Aptos Display\"/></font><font><sz val=\"10\"/><color rgb=\"FF6A5A55\"/><name val=\"Aptos\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FFFFFFFF\"/><name val=\"Aptos\"/></font></fonts>"+
+        "<fills count=\"6\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF69081F\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF7EEDC\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF4F0E8\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFE5F2E9\"/><bgColor indexed=\"64\"/></patternFill></fill></fills>"+
+        "<borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style=\"thin\"><color rgb=\"FFE5DDD1\"/></left><right style=\"thin\"><color rgb=\"FFE5DDD1\"/></right><top style=\"thin\"><color rgb=\"FFE5DDD1\"/></top><bottom style=\"thin\"><color rgb=\"FFE5DDD1\"/></bottom><diagonal/></border></borders>"+
+        "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"+
+        "<cellXfs count=\"13\">"+
+        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"+
+        "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf>"+
+        "<xf numFmtId=\"0\" fontId=\"2\" fillId=\"3\" borderId=\"0\" xfId=\"0\"/>"+
+        "<xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf>"+
+        "<xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf>"+
+        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\"/>"+
+        "<xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\"/>"+
+        "<xf numFmtId=\"164\" fontId=\"3\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\"/>"+
+        "<xf numFmtId=\"0\" fontId=\"3\" fillId=\"5\" borderId=\"1\" xfId=\"0\"/>"+
+        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"4\" borderId=\"1\" xfId=\"0\"/>"+
+        "<xf numFmtId=\"165\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\"/>"+
+        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"3\" borderId=\"0\" xfId=\"0\"/>"+
+        "<xf numFmtId=\"0\" fontId=\"3\" fillId=\"3\" borderId=\"0\" xfId=\"0\"/>"+
+        "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
+    }
+    private void summaryRow(StringBuilder s,int row,String[] values,int[] styles){
+        s.append("<row r=\"").append(row).append("\" customHeight=\"1\" ht=\"").append(row==1?34:(row==2?24:22)).append("\">");
+        for(int i=0;i<values.length;i++){
+            String col=excelCol(i+1),v=values[i]==null?"":values[i];int style=i<styles.length?styles[i]:0;
+            boolean numeric=(style==6||style==7||style==10)&&!v.isEmpty();
+            s.append("<c r=\"").append(col).append(row).append("\" s=\"").append(style).append("\"");
+            if(!numeric)s.append(" t=\"inlineStr\"");
+            s.append(">");
+            if(numeric){double number=Double.parseDouble(v);if(style==6||style==7)number=number/100.0;s.append("<v>").append(Double.toString(number)).append("</v>");}
+            else s.append("<is><t>").append(xml(v)).append("</t></is>");
+            s.append("</c>");
+        }
+        s.append("</row>");
+    }
+    private String excelCol(int n){String col="";while(n>0){int rem=(n-1)%26;col=(char)('A'+rem)+col;n=(n-1)/26;}return col;}
     private String xml(String s){return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&apos;");}
     private void put(ZipOutputStream z,String name,String value)throws Exception{z.putNextEntry(new ZipEntry(name));z.write(value.getBytes("UTF-8"));z.closeEntry();}
 }
