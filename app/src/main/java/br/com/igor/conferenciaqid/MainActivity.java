@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
         summaryRow(summary,1,new String[]{"RELATÓRIO MENSAL • QID DIÁRIO"},new int[]{1});
         summaryRow(summary,2,new String[]{"LOJA B006  |  "+monthName()+"  |  Gerado em "+new SimpleDateFormat("dd/MM/yyyy HH:mm",pt).format(new Date())},new int[]{2});
         summaryRow(summary,4,new String[]{"INDICADORES DO MÊS","", "CONFERÊNCIAS","", "STATUS"},new int[]{3,0,3,0,3});
-        summaryRow(summary,5,new String[]{fmt(monthTotal),"",keys.size()+" dias registrados","",correct+" corretas  •  "+divergences+" divergentes"},new int[]{7,0,12,0,12});
+        summaryRow(summary,5,new String[]{Long.toString(monthTotal),"",keys.size()+" dias registrados","",correct+" corretas  •  "+divergences+" divergentes"},new int[]{7,0,12,0,12});
         summaryRow(summary,7,new String[]{"DESEMPENHO POR SETOR"},new int[]{3});
         summaryRow(summary,8,new String[]{"Setor","Valor acumulado","Participação"},new int[]{4,4,4});
         Integer[] order=new Integer[15];for(int i=0;i<15;i++)order[i]=i;
@@ -181,7 +181,7 @@ public class MainActivity extends Activity {
             int st=inf<=0?9:(diff==0?8:9);
             summaryRow(summary,row++,new String[]{dateBR(k),Long.toString(t),Long.toString(inf),Long.toString(Math.abs(diff)),status},new int[]{5,6,6,6,st});
         }
-        summary.append("</sheetData><mergeCells count=\"1\"><mergeCell ref=\"A1:E1\"/></mergeCells><autoFilter ref=\"A8:C23\"/></worksheet>");
+        summary.append("</sheetData><mergeCells count=\"1\"><mergeCell ref=\"A1:E1\"/></mergeCells><autoFilter ref=\"A8:C24\"/></worksheet>");
         put(z,"xl/worksheets/sheet1.xml",summary.toString());
 
         StringBuilder detail=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"20\"/><cols>");
