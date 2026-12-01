@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     private final Locale pt = new Locale("pt","BR");
     private final NumberFormat moeda = NumberFormat.getCurrencyInstance(new Locale("pt","BR"));
     private android.content.SharedPreferences prefs;
-    private boolean restaurando = false;\n    private boolean formatando = false;
+    private boolean restaurando = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -115,55 +115,6 @@ public class MainActivity extends Activity {
     private TextWatcher watcher(Runnable r){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){r.run();}public void afterTextChanged(Editable e){}};}
     // Máscara monetária: ao digitar números, aplica separador de milhar e duas casas decimais.
     // Ex.: 10000 -> 100,00; 100000 -> 1.000,00; 1000000 -> 10.000,00.
-    private TextWatcher moneyWatcher(EditText target, Runnable r) {
-        return new TextWatcher() {
-            public void beforeTextChanged(CharSequence s,int st,int c,int a) {}
-            public void onTextChanged(CharSequence s,int st,int before,int count) {
-                if (formatando) return;
-                String digits = s.toString().replaceAll("[^0-9]", "");
-                if (digits.isEmpty()) { r.run(); return; }
-                try {
-                    long cents = Long.parseLong(digits);
-                    String formatted = moeda.format(cents / 100.0);
-                    if (!formatted.equals(s.toString())) {
-                        formatando = true;
-                        EditText edit = (EditText) getCurrentFocus();
-                        if (edit != null) {
-                            edit.setText(formatted);
-                            edit.setSelection(formatted.length());
-                        }
-                        formatando = false;
-                    }
-                } catch (Exception ignored) { formatando = false; }
-                r.run();
-            }
-            public void afterTextChanged(Editable e) {}
-        };
-    }
-    private void aplicarMascaraMoeda(EditText campo) {
-        final boolean[] formatando = {false};
-        campo.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
-            @Override public void onTextChanged(CharSequence s,int start,int before,int count) {}
-            @Override public void afterTextChanged(Editable editable) {
-                if (formatando[0]) return;
-                String digitos = editable.toString().replaceAll("[^0-9]", "");
-                if (digitos.isEmpty()) return;
-                try {
-                    long valor = Long.parseLong(digitos);
-                    java.text.NumberFormat nf = java.text.NumberFormat.getNumberInstance(pt);
-                    nf.setGroupingUsed(true);
-                    nf.setMinimumFractionDigits(2);
-                    nf.setMaximumFractionDigits(2);
-                    String formatado = nf.format(valor / 100.0);
-                    formatando[0] = true;
-                    campo.setText(formatado);
-                    campo.setSelection(formatado.length());
-                    formatando[0] = false;
-                } catch (Exception ignored) { formatando[0] = false; }
-            }
-        });
-    }
     private TextWatcher watcherMonetario(EditText campo, Runnable aoAlterar) {
         return new TextWatcher() {
             private boolean formatando = false;
