@@ -113,6 +113,30 @@ public class MainActivity extends Activity {
     }
     private Button botao(String s,int bg,int fg){Button b=new Button(this);b.setText(s);b.setTextColor(fg);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(null,Typeface.BOLD);b.setBackground(fundo(bg,14, bg==Color.TRANSPARENT?1:0,Color.rgb(220,207,186)));return b;}
     private TextWatcher watcher(Runnable r){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){r.run();}public void afterTextChanged(Editable e){}};}
+    private void aplicarMascaraMoeda(EditText campo) {
+        final boolean[] formatando = {false};
+        campo.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+            @Override public void onTextChanged(CharSequence s,int start,int before,int count) {}
+            @Override public void afterTextChanged(Editable editable) {
+                if (formatando[0]) return;
+                String digitos = editable.toString().replaceAll("[^0-9]", "");
+                if (digitos.isEmpty()) return;
+                try {
+                    long valor = Long.parseLong(digitos);
+                    java.text.NumberFormat nf = java.text.NumberFormat.getNumberInstance(pt);
+                    nf.setGroupingUsed(true);
+                    nf.setMinimumFractionDigits(2);
+                    nf.setMaximumFractionDigits(2);
+                    String formatado = nf.format(valor / 100.0);
+                    formatando[0] = true;
+                    campo.setText(formatado);
+                    campo.setSelection(formatado.length());
+                    formatando[0] = false;
+                } catch (Exception ignored) { formatando[0] = false; }
+            }
+        });
+    }
     private TextWatcher watcherMonetario(EditText campo, Runnable aoAlterar) {
         return new TextWatcher() {
             private boolean formatando = false;
