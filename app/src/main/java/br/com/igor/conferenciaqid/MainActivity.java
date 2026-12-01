@@ -22,6 +22,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import org.json.JSONObject;
 import java.text.NumberFormat;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -113,8 +116,8 @@ public class MainActivity extends Activity {
     }
     private Button botao(String s,int bg,int fg){Button b=new Button(this);b.setText(s);b.setTextColor(fg);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(null,Typeface.BOLD);b.setBackground(fundo(bg,14, bg==Color.TRANSPARENT?1:0,Color.rgb(220,207,186)));return b;}
     private TextWatcher watcher(Runnable r){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){r.run();}public void afterTextChanged(Editable e){}};}
-    // Máscara monetária: ao digitar números, aplica separador de milhar e duas casas decimais.
-    // Ex.: 10000 -> 100,00; 100000 -> 1.000,00; 1000000 -> 10.000,00.
+    // Formata enquanto digita usando centavos: 1 -> 0,01; 100 -> 1,00;
+    // 10000 -> 100,00; 100000 -> 1.000,00; 1000000 -> 10.000,00.
     private TextWatcher watcherMonetario(EditText campo, Runnable aoAlterar) {
         return new TextWatcher() {
             private boolean formatando = false;
@@ -128,19 +131,22 @@ public class MainActivity extends Activity {
                     return;
                 }
                 try {
-                    long cent = Long.parseLong(digitos);
-                    NumberFormat nf = NumberFormat.getNumberInstance(pt);
-                    nf.setMinimumFractionDigits(2);
-                    nf.setMaximumFractionDigits(2);
-                    nf.setGroupingUsed(true);
-                    String formatado = nf.format(cent / 100.0);
+                    BigDecimal valor = new BigDecimal(digitos).movePointLeft(2);
+                    DecimalFormatSymbols simbolos = new DecimalFormatSymbols(pt);
+                    DecimalFormat formato = new DecimalFormat("#,##0.00", simbolos);
+                    formato.setGroupingUsed(true);
+                    formato.setMinimumFractionDigits(2);
+                    formato.setMaximumFractionDigits(2);
+                    String formatado = formato.format(valor);
                     if (!formatado.equals(e.toString())) {
                         formatando = true;
                         campo.setText(formatado);
                         campo.setSelection(formatado.length());
                         formatando = false;
                     }
-                } catch (NumberFormatException ignored) {}
+                } catch (NumberFormatException ignored) {
+                    formatando = false;
+                }
                 aoAlterar.run();
             }
         };
