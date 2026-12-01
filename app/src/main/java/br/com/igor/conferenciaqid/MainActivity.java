@@ -187,13 +187,13 @@ public class MainActivity extends Activity {
             summaryRow(s,row,new String[]{"","","","","","","","",dateBR(k),Long.toString(t),Long.toString(inf),status,"","",""},new int[]{0,0,0,0,0,0,0,0,5,6,6,inf>0&&t==inf?11:12,0,0,0});
             row++;
         }
-        s.append("</sheetData><mergeCells count=\"12\"><mergeCell ref=\"A1:O1\"/><mergeCell ref=\"A2:O2\"/><mergeCell ref=\"A4:B4\"/><mergeCell ref=\"C4:D4\"/><mergeCell ref=\"E4:F4\"/><mergeCell ref=\"G4:H4\"/><mergeCell ref=\"I4:J4\"/><mergeCell ref=\"K4:O4\"/><mergeCell ref=\"A7:D7\"/><mergeCell ref=\"I7:O7\"/><mergeCell ref=\"K5:O5\"/><mergeCell ref=\"K5:O5\"/></mergeCells><pageMargins left=\"0.25\" right=\"0.25\" top=\"0.4\" bottom=\"0.4\" header=\"0.2\" footer=\"0.2\"/><drawing r:id=\"rId1\"/></worksheet>");
+        s.append("</sheetData><mergeCells count=\"11\"><mergeCell ref=\"A1:O1\"/><mergeCell ref=\"A2:O2\"/><mergeCell ref=\"A4:B4\"/><mergeCell ref=\"C4:D4\"/><mergeCell ref=\"E4:F4\"/><mergeCell ref=\"G4:H4\"/><mergeCell ref=\"I4:J4\"/><mergeCell ref=\"K4:O4\"/><mergeCell ref=\"A7:D7\"/><mergeCell ref=\"I7:O7\"/><mergeCell ref=\"K5:O5\"/></mergeCells><pageMargins left=\"0.25\" right=\"0.25\" top=\"0.4\" bottom=\"0.4\" header=\"0.2\" footer=\"0.2\"/><drawing r:id=\"rId1\"/></worksheet>");
         put(z,"xl/worksheets/sheet1.xml",s.toString());
         put(z,"xl/worksheets/_rels/sheet1.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing\" Target=\"../drawings/drawing1.xml\"/></Relationships>");
         put(z,"xl/drawings/drawing1.xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><xdr:wsDr xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"+
-        anchorChart(8,3,15,23,1,"Evolução diária da QID")+
-        anchorChart(8,24,15,43,2,"Quebra por setor")+
-        anchorChart(8,44,15,62,3,"QID x Total informado")+"</xdr:wsDr>");
+        anchorChart(4,3,15,23,1,"Evolução diária da QID")+
+        anchorChart(0,24,7,43,2,"Quebra por setor")+
+        anchorChart(7,24,15,43,3,"QID x Total informado")+"</xdr:wsDr>");
         put(z,"xl/drawings/_rels/drawing1.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" Target=\"../charts/chart1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" Target=\"../charts/chart2.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" Target=\"../charts/chart3.xml\"/></Relationships>");
         String commonStart="<?xml version=\"1.0\" encoding=\"UTF-8\"?><c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><c:chart><c:plotArea><c:layout/>";
         String commonEnd="</c:plotArea><c:legend><c:legendPos val=\"b\"/></c:legend><c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"zero\"/></c:chart></c:chartSpace>";
