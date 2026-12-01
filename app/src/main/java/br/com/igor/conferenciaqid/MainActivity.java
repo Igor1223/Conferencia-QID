@@ -212,35 +212,35 @@ public class MainActivity extends Activity {
     private String stylesXml(){
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"+
         "<numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"&quot;R$&quot; #,##0.00\"/><numFmt numFmtId=\"165\" formatCode=\"0.0%\"/></numFmts>"+
-        "<fonts count=\"4\"><font><sz val=\"10\"/><name val=\"Aptos\"/></font><font><b/><sz val=\"18\"/><color rgb=\"FFFFFFFF\"/><name val=\"Aptos Display\"/></font><font><sz val=\"10\"/><color rgb=\"FF6A5A55\"/><name val=\"Aptos\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FFFFFFFF\"/><name val=\"Aptos\"/></font></fonts>"+
-        "<fills count=\"6\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF69081F\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF7EEDC\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF4F0E8\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFE5F2E9\"/><bgColor indexed=\"64\"/></patternFill></fill></fills>"+
-        "<borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style=\"thin\"><color rgb=\"FFE5DDD1\"/></left><right style=\"thin\"><color rgb=\"FFE5DDD1\"/></right><top style=\"thin\"><color rgb=\"FFE5DDD1\"/></top><bottom style=\"thin\"><color rgb=\"FFE5DDD1\"/></bottom><diagonal/></border></borders>"+
+        "<fonts count=\"4\"><font><sz val=\"10\"/><color rgb=\"FF243247\"/><name val=\"Aptos\"/></font><font><b/><sz val=\"19\"/><color rgb=\"FFFFFFFF\"/><name val=\"Aptos Display\"/></font><font><sz val=\"10\"/><color rgb=\"FF243247\"/><name val=\"Aptos\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FFFFFFFF\"/><name val=\"Aptos\"/></font></fonts>"+
+        "<fills count=\"7\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF203B8F\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFEAF1FC\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF5F7FA\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFE5F3E8\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFCE9E9\"/><bgColor indexed=\"64\"/></patternFill></fill></fills>"+
+        "<borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style=\"thin\"><color rgb=\"FFD6DFEA\"/></left><right style=\"thin\"><color rgb=\"FFD6DFEA\"/></right><top style=\"thin\"><color rgb=\"FFD6DFEA\"/></top><bottom style=\"thin\"><color rgb=\"FFD6DFEA\"/></bottom><diagonal/></border></borders>"+
         "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"+
         "<cellXfs count=\"13\">"+
         "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"+
         "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf>"+
-        "<xf numFmtId=\"0\" fontId=\"2\" fillId=\"3\" borderId=\"0\" xfId=\"0\"/>"+
+        "<xf numFmtId=\"0\" fontId=\"2\" fillId=\"3\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf>"+
         "<xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf>"+
         "<xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf>"+
-        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\"/>"+
+        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf>"+
         "<xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\"/>"+
-        "<xf numFmtId=\"164\" fontId=\"3\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\"/>"+
-        "<xf numFmtId=\"0\" fontId=\"3\" fillId=\"5\" borderId=\"1\" xfId=\"0\"/>"+
-        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"4\" borderId=\"1\" xfId=\"0\"/>"+
+        "<xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf>"+
+        "<xf numFmtId=\"164\" fontId=\"0\" fillId=\"5\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf>"+
+        "<xf numFmtId=\"164\" fontId=\"0\" fillId=\"6\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf>"+
         "<xf numFmtId=\"165\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\"/>"+
-        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"3\" borderId=\"0\" xfId=\"0\"/>"+
-        "<xf numFmtId=\"0\" fontId=\"3\" fillId=\"3\" borderId=\"0\" xfId=\"0\"/>"+
+        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"5\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf>"+
+        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"6\" borderId=\"1\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf>"+
         "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
     }
     private void summaryRow(StringBuilder s,int row,String[] values,int[] styles){
         s.append("<row r=\"").append(row).append("\" customHeight=\"1\" ht=\"").append(row==1?34:(row==2?24:22)).append("\">");
         for(int i=0;i<values.length;i++){
             String col=excelCol(i+1),v=values[i]==null?"":values[i];int style=i<styles.length?styles[i]:0;
-            boolean numeric=(style==6||style==7||style==10)&&v.matches("-?[0-9]+([.][0-9]+)?([Ee][-+]?[0-9]+)?");
+            boolean numeric=(style==6||style==7||style==8||style==9||style==10)&&v.matches("-?[0-9]+([.][0-9]+)?([Ee][-+]?[0-9]+)?");
             s.append("<c r=\"").append(col).append(row).append("\" s=\"").append(style).append("\"");
             if(!numeric)s.append(" t=\"inlineStr\"");
             s.append(">");
-            if(numeric){double number=Double.parseDouble(v);if(style==6||style==7)number=number/100.0;s.append("<v>").append(Double.toString(number)).append("</v>");}
+            if(numeric){double number=Double.parseDouble(v);if(style==6||style==7||style==8||style==9)number=number/100.0;s.append("<v>").append(Double.toString(number)).append("</v>");}
             else s.append("<is><t>").append(xml(v)).append("</t></is>");
             s.append("</c>");
         }
