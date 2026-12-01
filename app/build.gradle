@@ -16,3 +16,13 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+tasks.register('generateQidUserLogo') {
+    doLast {
+        def encoded = file('qid_user_logo.jpg.b64').text.trim()
+        def output = file('src/main/res/drawable-nodpi/qid_user_logo.jpg')
+        output.parentFile.mkdirs()
+        output.bytes = java.util.Base64.decoder.decode(encoded)
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'generateQidUserLogo' }
