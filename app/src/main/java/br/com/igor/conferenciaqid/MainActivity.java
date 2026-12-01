@@ -153,11 +153,11 @@ public class MainActivity extends Activity {
         ZipOutputStream z=new ZipOutputStream(output);
         put(z,"[Content_Types].xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/></Types>");
         put(z,"_rels/.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
-        put(z,"xl/workbook.xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Resumo mensal\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Detalhamento\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>");
+        put(z,"xl/workbook.xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><bookViews><workbookView/></bookViews><sheets><sheet name=\"Resumo mensal\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Detalhamento\" sheetId=\"2\" r:id=\"rId2\"/></sheets><calcPr calcId=\"191029\" fullCalcOnLoad=\"1\"/></workbook>");
         put(z,"xl/_rels/workbook.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet2.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>");
         put(z,"xl/styles.xml",stylesXml());
 
-        StringBuilder summary=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"8\" topLeftCell=\"A9\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><cols><col min=\"1\" max=\"1\" width=\"24\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"19\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"18\" customWidth=\"1\"/><col min=\"4\" max=\"4\" width=\"18\" customWidth=\"1\"/><col min=\"5\" max=\"5\" width=\"20\" customWidth=\"1\"/></cols><sheetData>");
+        StringBuilder summary=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><dimension ref=\"A1:E40\"/><sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"8\" topLeftCell=\"A9\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><cols><col min=\"1\" max=\"1\" width=\"24\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"19\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"18\" customWidth=\"1\"/><col min=\"4\" max=\"4\" width=\"18\" customWidth=\"1\"/><col min=\"5\" max=\"5\" width=\"20\" customWidth=\"1\"/></cols><sheetData>");
         summaryRow(summary,1,new String[]{"RELATÓRIO MENSAL • QID DIÁRIO"},new int[]{1});
         summaryRow(summary,2,new String[]{"LOJA B006  |  "+monthName()+"  |  Gerado em "+new SimpleDateFormat("dd/MM/yyyy HH:mm",pt).format(new Date())},new int[]{2});
         summaryRow(summary,4,new String[]{"INDICADORES DO MÊS","", "CONFERÊNCIAS","", "STATUS"},new int[]{3,0,3,0,3});
@@ -181,7 +181,7 @@ public class MainActivity extends Activity {
             int st=inf<=0?9:(diff==0?8:9);
             summaryRow(summary,row++,new String[]{dateBR(k),Long.toString(t),Long.toString(inf),Long.toString(Math.abs(diff)),status},new int[]{5,6,6,6,st});
         }
-        summary.append("</sheetData><mergeCells count=\"1\"><mergeCell ref=\"A1:E1\"/></mergeCells><autoFilter ref=\"A8:C24\"/></worksheet>");
+        summary.append("</sheetData><mergeCells count=\"1\"><mergeCell ref=\"A1:E1\"/></mergeCells><autoFilter ref=\"A8:C24\"/><pageMargins left=\"0.3\" right=\"0.3\" top=\"0.5\" bottom=\"0.5\" header=\"0.2\" footer=\"0.2\"/></worksheet>");
         put(z,"xl/worksheets/sheet1.xml",summary.toString());
 
         StringBuilder detail=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"20\"/><cols>");
@@ -198,7 +198,7 @@ public class MainActivity extends Activity {
             int[] styles=new int[21];styles[0]=5;styles[1]=5;for(int i=2;i<20;i++)styles[i]=6;styles[20]=inf<=0||diff!=0?9:8;
             summaryRow(detail,dr++,cells,styles);
         }
-        detail.append("</sheetData><autoFilter ref=\"A1:U").append(Math.max(1,dr-1)).append("\"/></worksheet>");
+        detail.append("</sheetData><autoFilter ref=\"A1:U").append(Math.max(1,dr-1)).append("\"/><pageMargins left=\"0.25\" right=\"0.25\" top=\"0.5\" bottom=\"0.5\" header=\"0.2\" footer=\"0.2\"/></worksheet>");
         put(z,"xl/worksheets/sheet2.xml",detail.toString());
         z.finish();
     }
