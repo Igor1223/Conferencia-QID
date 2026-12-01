@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
         s.append("<row r=\"").append(row).append("\" customHeight=\"1\" ht=\"").append(row==1?34:(row==2?24:22)).append("\">");
         for(int i=0;i<values.length;i++){
             String col=excelCol(i+1),v=values[i]==null?"":values[i];int style=i<styles.length?styles[i]:0;
-            boolean numeric=(style==6||style==7||style==10)&&v.matches("-?[0-9]+(\\\\.[0-9]+)?");
+            boolean numeric=(style==6||style==7||style==10)&&v.matches("-?[0-9]+([.][0-9]+)?");
             s.append("<c r=\"").append(col).append(row).append("\" s=\"").append(style).append("\"");
             if(!numeric)s.append(" t=\"inlineStr\"");
             s.append(">");
