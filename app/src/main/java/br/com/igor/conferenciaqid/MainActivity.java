@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         topo.addView(logo,new LinearLayout.LayoutParams(dp(76),dp(76)));
         LinearLayout titulos=vertical(); titulos.setPadding(dp(14),0,0,0);
         TextView titulo=texto("QID diário",25,Color.WHITE); titulo.setTypeface(Typeface.DEFAULT,Typeface.BOLD); titulos.addView(titulo);
-        TextView loja=texto("Filipe Matos  •  LOJA B006",11,Color.rgb(245,220,174)); loja.setTypeface(Typeface.DEFAULT,Typeface.BOLD); loja.setPadding(0,dp(5),0,0); titulos.addView(loja);
+        TextView loja=texto("LOJA B006",11,Color.rgb(245,220,174)); loja.setTypeface(Typeface.DEFAULT,Typeface.BOLD); loja.setPadding(0,dp(5),0,0); titulos.addView(loja);
         topo.addView(titulos,new LinearLayout.LayoutParams(0,-2,1)); header.addView(topo);
         dataView=texto("",13,Color.rgb(255,239,215)); dataView.setPadding(0,dp(14),0,0); header.addView(dataView);
         root.addView(header);
@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
     private TextWatcher watcher(Runnable r){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){r.run();}public void afterTextChanged(Editable e){}};}
     // Máscara monetária: ao digitar números, aplica separador de milhar e duas casas decimais.
     // Ex.: 10000 -> 100,00; 100000 -> 1.000,00; 1000000 -> 10.000,00.
-    private TextWatcher moneyWatcher(Runnable r) {
+    private TextWatcher moneyWatcher(EditText target, Runnable r) {
         return new TextWatcher() {
             public void beforeTextChanged(CharSequence s,int st,int c,int a) {}
             public void onTextChanged(CharSequence s,int st,int before,int count) {
